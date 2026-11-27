@@ -21,6 +21,7 @@ add_python_tests(
   tMsOut
   tWSCleanWriter
   tMultiApplyCal
+  tPhaseShift
   tPhaseshiftPredict
   tPredict
   tReadOnly

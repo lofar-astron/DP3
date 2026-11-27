@@ -7,10 +7,18 @@ inputs:
     default: phaseshift
   type:
     type: string
-    doc: Case-insensitive step type; must be 'phaseshifter' (or 'phaseshift').
+    doc: Case-insensitive step type; must be 'phaseshift' (or 'phaseshifter').
     default: phaseshift
   phasecenter:
     type: string?
     doc: >-
-      The RA and DEC (in J2000) of the new phase center. If an empty vector (i.e. []) is given, the original phase center is used. The RA and DEC can be given in sexagesimal format or as a value followed by a unit (default rad). For example, ``[12h31m34.5, 52d14m07.34]`` or ``[187.5deg, 52.45deg]``. 
+      The RA and DEC (in J2000) of the new phase center. If an empty vector (i.e. []) and no frame is given, the original phase center is used. If an empty vector is given with a frame, the origin of the frame will be used. The RA and DEC can be given in sexagesimal format or as a value followed by a unit (default rad). For example, ``[12h31m34.5, 52d14m07.34]`` or ``[187.5deg, 52.45deg]``. It also accepts a source name, e.g. ``[CasA]``. To track a moving source such as ``moon``, use the ``frame`` option.
+  frame:
+    type: string
+    default: "\"\""
+    doc: >-
+      Select reference frame of destination. Set for example to ``moon`` and
+      phasecenter to zero to shift to the Moon direction. The position
+      is evaluated for each buffer timestamp, so both the visibility phase and
+      UVW rotation follow its motion.
 

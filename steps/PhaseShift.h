@@ -15,6 +15,9 @@
 #include <schaapcommon/threading/staticfor.h>
 
 #include <casacore/casa/Arrays/Matrix.h>
+#include <casacore/measures/Measures/MDirection.h>
+#include <casacore/measures/Measures/MeasConvert.h>
+#include <casacore/measures/Measures/MeasFrame.h>
 
 namespace dp3 {
 namespace base {
@@ -34,7 +37,7 @@ namespace steps {
 /// done back to the original phase center.
 /// The code is based on the script phaseshift.py by Bas vd Tol.
 
-class PhaseShift : public Step {
+class PhaseShift final : public Step {
  public:
   /// Construct the object.
   /// Parameters are obtained from the parset using the given prefix.
@@ -48,7 +51,7 @@ class PhaseShift : public Step {
   PhaseShift(const common::ParameterSet&, const std::string& prefix,
              const std::vector<std::string>& defVal);
 
-  ~PhaseShift() override;
+  ~PhaseShift() override = default;
 
   common::Fields getRequiredFields() const override {
     return kDataField | kUvwField;
@@ -84,25 +87,37 @@ class PhaseShift : public Step {
   /// Get the phasors resulting from the last process step.
   /// This is used in the Demixer.
   const xt::xtensor<std::complex<double>, 2>& getPhasors() const {
-    return itsPhasors;
+    return phasors_;
   }
 
   /// Get the phase center.
-  const std::vector<std::string>& getPhaseCenter() const { return itsCenter; }
+  const std::vector<std::string>& getPhaseCenter() const { return center_; }
 
  private:
   /// Interpret the phase center specification.
   /// Currently only J2000 RA and DEC can be given.
   casacore::MDirection handleCenter();
 
-  std::string itsName;
-  std::vector<std::string> itsCenter;
-  std::vector<double> itsFreqC;  ///< freq/C
-  casacore::Matrix<double> itsEulerMatrix;
-  double itsXYZ[3];  ///< numpy.dot((w-w1).T, T)
-  xt::xtensor<std::complex<double>, 2>
-      itsPhasors;  ///< phase factor per chan,bl
-  common::NSTimer itsTimer;
+  /// Update the UVW rotation and phase term for the supplied directions.
+  void updateConversionMatrix(const base::Direction& old_direction,
+                              const base::Direction& new_direction);
+
+  /// Perform from/to moving object conversions for the given @p time and call
+  /// @ref updateConversionMatrix().
+  void updateConversionWhenMoving(double time);
+
+  std::string name_;
+  std::vector<std::string> center_;
+  casacore::MDirection::Types frame_;
+  std::vector<double> frequency_over_c_;  ///< freq/C
+  casacore::Matrix<double> euler_matrix_;
+  double xyz_[3];  ///< numpy.dot((w-w1).T, T)
+  casacore::MeasFrame meas_frame_;
+  casacore::MDirection::Convert frame_to_j2000_;
+  casacore::MDirection::Convert input_to_j2000_;
+  xt::xtensor<std::complex<double>, 2> phasors_;  ///< phase factor per chan,bl
+  common::NSTimer timer_;
+  bool moving_frame_ = false;
 };
 
 }  // namespace steps
