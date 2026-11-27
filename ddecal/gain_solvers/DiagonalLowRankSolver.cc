@@ -59,9 +59,6 @@ float DominantEigenPairNear(const xt::xtensor<std::complex<float>, 2>& matrix,
   for (size_t iteration = 0; iteration != n_iterations; ++iteration) {
     eigen_vector = xt::linalg::dot(matrix, xt::transpose(eigen_vector));
     eigen_vector = eigen_vector / xt::linalg::norm(eigen_vector, 2);
-
-    std::real(xt::linalg::dot(xt::linalg::dot(xt::conj(eigen_vector), matrix),
-                              eigen_vector)[0]);
   }
 
   // Calculate eigen value using Rayleigh's quotient. Note that the denominator
@@ -119,11 +116,11 @@ DiagonalLowRankSolver::SolveResult DiagonalLowRankSolver::Solve(
 
     Step(solutions, next_solutions);
 
-    bool constraints_satisfied = ApplyConstraints(
+    constraints_satisfied = ApplyConstraints(
         iteration, time, has_previously_converged, next_solutions);
 
     double avg_squared_diff;
-    bool has_converged =
+    has_converged =
         AssignSolutions(solutions, next_solutions, !constraints_satisfied,
                         avg_squared_diff, step_magnitudes);
     iteration++;
