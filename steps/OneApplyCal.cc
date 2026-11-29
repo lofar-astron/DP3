@@ -496,11 +496,17 @@ bool OneApplyCal::process(std::unique_ptr<DPBuffer> buffer) {
        * The Jones parameters are used several times and
        * itsJonesParametersPerDirection avoids recomputing them.
        */
+      const std::vector<std::string> h5directions =
+          solution_tables_[0].GetStringAxis("dir");
       for (const auto& [direction_name, direction] : directions) {
-        std::string direction_patch = getDirectionPatch(direction_name);
-        hsize_t direction_index =
-            solution_tables_[0].GetDirIndex(direction_patch);
-        updateParmsH5(buffer->GetTime(), direction_index, direction_name,
+        const std::string direction_patch = getDirectionPatch(direction_name);
+        const std::optional<size_t> direction_index =
+            common::GetH5DirectionIndex(h5directions, direction_patch);
+        if (!direction_index) {
+          throw std::runtime_error("Can't find direction with name " +
+                                   direction_patch + " in h5 file");
+        }
+        updateParmsH5(buffer->GetTime(), *direction_index, direction_name,
                       times);
       }
     } else {
@@ -751,14 +757,12 @@ void OneApplyCal::showCounts(std::ostream& os) const {
 std::string OneApplyCal::getDirectionPatch(const std::string& direction_name) {
   // An example of what this method does:
   // if direction_name, the argument, is 'wgridderpredict.Patch106',
-  // then direction_patch, the returned value, is '[Patch106]'.
-  const size_t point_location = direction_name.find('.');
-  if (point_location == std::string::npos) {
+  // then direction_patch, the returned value, is 'Patch106'.
+  const size_t dot_location = direction_name.find('.');
+  if (dot_location == std::string::npos) {
     throw std::runtime_error("Wrong direction name.");
   }
-  std::string direction_patch =
-      "[" + direction_name.substr(point_location + 1) + "]";
-  return direction_patch;
+  return direction_name.substr(dot_location + 1);
 }
 
 void OneApplyCal::CheckParmDB() {

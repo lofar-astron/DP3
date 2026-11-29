@@ -47,7 +47,7 @@ class SolutionWriter {
       const std::vector<size_t>& solutions_per_direction, base::CalType mode,
       const std::vector<std::string>& used_antenna_names,
       const std::vector<base::Direction>& source_directions,
-      const std::vector<std::vector<std::string>>& directions,
+      const std::vector<std::vector<std::string>>& patches_per_direction,
       const std::vector<double>& chan_freqs,
       const std::vector<double>& chan_block_freqs, const std::string& history);
 
@@ -65,7 +65,7 @@ class SolutionWriter {
       double solution_interval, base::CalType mode,
       const std::vector<std::string>& used_antenna_names,
       const std::vector<base::Direction>& source_directions,
-      const std::vector<std::vector<std::string>>& directions,
+      const std::vector<std::vector<std::string>>& patches_per_direction,
       const std::vector<double>& chan_freqs,
       const std::vector<double>& chan_block_freqs, const std::string& history);
 
@@ -74,7 +74,7 @@ class SolutionWriter {
           solutions,
       base::CalType mode, const std::vector<std::string>& used_antenna_names,
       const std::vector<base::Direction>& source_directions,
-      const std::vector<std::vector<std::string>>& directions,
+      const std::vector<std::vector<std::string>>& patches_per_direction,
       const std::vector<double>& chan_freqs,
       const std::vector<double>& chan_block_freqs, const std::string& history,
       const std::vector<double>& solution_times);
@@ -84,7 +84,7 @@ class SolutionWriter {
           constraint_solutions,
       base::CalType mode, const std::vector<std::string>& used_antenna_names,
       const std::vector<base::Direction>& source_directions,
-      const std::vector<std::vector<std::string>>& directions,
+      const std::vector<std::vector<std::string>>& patches_per_direction,
       const std::vector<double>& chan_freqs,
       const std::vector<double>& chan_block_freqs, const std::string& history,
       const std::vector<double>& solution_times);

@@ -45,7 +45,7 @@ class FastPredict : public ModelDataStep {
    * @param sourceList Direction names. If empty, obtain sources from the parset
    */
   FastPredict(const common::ParameterSet&, const std::string& prefix,
-              const std::vector<std::string>& source_patterns);
+              const std::vector<std::string>& patch_list);
 
   ~FastPredict() override;
 
@@ -128,7 +128,7 @@ class FastPredict : public ModelDataStep {
 
   /// The actual constructor
   void Init(const common::ParameterSet&, const std::string& prefix,
-            const std::vector<std::string>& sourcePatterns);
+            const std::vector<std::string>& patch_list);
 
   // Keep internal parallelization choices in sync with the current thread
   // budget and source/beam layout.

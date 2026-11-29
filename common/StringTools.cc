@@ -3,7 +3,6 @@
 // Copyright (C) 2020 ASTRON (Netherlands Institute for Radio Astronomy)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Always #include <lofar_config.h> first!
 #include "StringTools.h"
 
 #include <boost/algorithm/string.hpp>
@@ -20,8 +19,7 @@
 #include <stdexcept>
 #include <sstream>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 enum rangeElementEnum { PARENTHESIS, ASTERISK, DOTDOT };
 
@@ -559,5 +557,59 @@ std::string PatternToRegex(const std::string& pattern) {
   return escaped_pattern;
 }
 
-}  // namespace common
-}  // namespace dp3
+std::string PatchListToDirectionString(
+    const std::vector<std::string>& patch_list) {
+  // In the new behaviour, the patches are concatenated with commas between
+  // them, _without_ square brackets around them, while square brackets were
+  // included in the legacy method. Leaving out brackets has the advantage that
+  // with one patch, the H5 direction name will be equal to the facet name, and
+  // this will match with what e.g. WSClean excepts. Almost all
+  // use-cases/pipelines only use one patch.
+  if (patch_list.empty()) return "";
+  if (patch_list.size() == 1) {
+    return patch_list.front();
+  } else {
+    std::ostringstream ss;
+    ss << patch_list.front();
+    for (size_t i = 1; i != patch_list.size(); ++i) {
+      ss << "," << patch_list[i];
+    }
+    return ss.str();
+  }
+}
+
+std::vector<std::string> ParsePatchList(const std::string& direction_string) {
+  // each direction should have the form '[patch1,patch2]' or 'patch1,patch2'
+  const bool remove_brackets =
+      direction_string.starts_with('[') && direction_string.ends_with(']');
+  if (remove_brackets) {
+    return stringtools::tokenize(
+        direction_string.substr(1, direction_string.size() - 2), ",");
+  } else {
+    return stringtools::tokenize(direction_string, ",");
+  }
+}
+
+std::optional<size_t> GetH5DirectionIndex(
+    const std::vector<std::string>& h5directions,
+    const std::string& direction_string) {
+  using const_iterator = std::vector<std::string>::const_iterator;
+
+  const_iterator item =
+      std::find(h5directions.begin(), h5directions.end(), direction_string);
+  if (item != h5directions.end()) return item - h5directions.begin();
+
+  item = std::find(h5directions.begin(), h5directions.end(),
+                   "[" + direction_string + "]");
+  if (item != h5directions.end()) return item - h5directions.begin();
+
+  item = std::find_if(h5directions.begin(), h5directions.end(),
+                      [&direction_string](const std::string& value) {
+                        return "[" + value + "]" == direction_string;
+                      });
+  if (item != h5directions.end()) return item - h5directions.begin();
+
+  return {};
+}
+
+}  // namespace dp3::common

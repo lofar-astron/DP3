@@ -3,7 +3,6 @@
 
 #include "SolutionWriter.h"
 
-#include "common/StreamUtil.h"
 #include "common/StringTools.h"
 
 #include <cassert>
@@ -13,18 +12,17 @@
 #include "SolutionResampler.h"
 
 using dp3::base::CalType;
-using dp3::common::operator<<;
+
+namespace dp3::ddecal {
 
 namespace {
 std::vector<std::string> GetDirectionNames(
-    const std::vector<std::vector<std::string>>& directions) {
+    const std::vector<std::vector<std::string>>& patches_per_direction) {
   std::vector<std::string> result;
-  result.reserve(directions.size());
+  result.reserve(patches_per_direction.size());
 
-  for (const std::vector<std::string>& direction : directions) {
-    std::stringstream ss;
-    ss << direction;
-    result.emplace_back(ss.str());
+  for (const std::vector<std::string>& direction : patches_per_direction) {
+    result.push_back(common::PatchListToDirectionString(direction));
   }
 
   return result;
@@ -66,9 +64,6 @@ std::vector<double> GetSolutionTimes(size_t n_times, double start_time,
 
 }  // namespace
 
-namespace dp3 {
-namespace ddecal {
-
 SolutionWriter::SolutionWriter(const std::string& filename)
     : h5parm_(ConstructH5Parm(filename)) {}
 
@@ -88,7 +83,7 @@ void SolutionWriter::Write(
     const std::vector<size_t>& solutions_per_direction, base::CalType mode,
     const std::vector<std::string>& used_antenna_names,
     const std::vector<base::Direction>& source_directions,
-    const std::vector<std::vector<std::string>>& directions,
+    const std::vector<std::vector<std::string>>& patches_per_direction,
     const std::vector<double>& chan_freqs,
     const std::vector<double>& chan_block_freqs, const std::string& history) {
   const size_t n_directions = solutions_per_direction.size();
@@ -99,8 +94,8 @@ void SolutionWriter::Write(
         ms_timestep_duration * n_interval_timesteps;
     WriteDirect(solutions, constraint_solutions, start_time, end_time,
                 ms_timestep_duration, solution_duration, mode,
-                used_antenna_names, source_directions, directions, chan_freqs,
-                chan_block_freqs, history);
+                used_antenna_names, source_directions, patches_per_direction,
+                chan_freqs, chan_block_freqs, history);
   } else {
     const size_t n_antennas = used_antenna_names.size();
     const SolutionResampler resampler(solutions_per_direction, n_antennas,
@@ -125,8 +120,8 @@ void SolutionWriter::Write(
     WriteDirect(upsampled_solutions, upsampled_constraints, start_time,
                 end_time, ms_timestep_duration,
                 ms_timestep_duration * n_resampled_interval_timesteps, mode,
-                used_antenna_names, source_directions, directions, chan_freqs,
-                chan_block_freqs, history);
+                used_antenna_names, source_directions, patches_per_direction,
+                chan_freqs, chan_block_freqs, history);
   }
 }
 
@@ -140,11 +135,11 @@ void SolutionWriter::WriteDirect(
     const base::CalType mode,
     const std::vector<std::string>& used_antenna_names,
     const std::vector<base::Direction>& source_directions,
-    const std::vector<std::vector<std::string>>& directions,
+    const std::vector<std::vector<std::string>>& patches_per_direction,
     const std::vector<double>& chan_freqs,
     const std::vector<double>& chan_block_freqs, const std::string& history) {
   const std::vector<std::string> direction_names =
-      GetDirectionNames(directions);
+      GetDirectionNames(patches_per_direction);
 
   std::vector<std::pair<double, double>> h5_source_directions;
   h5_source_directions.reserve(source_directions.size());
@@ -158,11 +153,11 @@ void SolutionWriter::WriteDirect(
                        solution_interval, ms_timestep_duration);
   if (constraint_solutions.empty() || constraint_solutions.front().empty()) {
     WriteSolverResults(solutions, mode, used_antenna_names, source_directions,
-                       directions, chan_freqs, chan_block_freqs, history,
-                       solution_times);
+                       patches_per_direction, chan_freqs, chan_block_freqs,
+                       history, solution_times);
   } else {
     WriteConstraintResults(constraint_solutions, mode, used_antenna_names,
-                           source_directions, directions, chan_freqs,
+                           source_directions, patches_per_direction, chan_freqs,
                            chan_block_freqs, history, solution_times);
   }
 }
@@ -172,13 +167,13 @@ void SolutionWriter::WriteSolverResults(
         solutions,
     base::CalType mode, const std::vector<std::string>& used_antenna_names,
     const std::vector<base::Direction>& source_directions,
-    const std::vector<std::vector<std::string>>& directions,
+    const std::vector<std::vector<std::string>>& patches_per_direction,
     const std::vector<double>& chan_freqs,
     const std::vector<double>& chan_block_freqs, const std::string& history,
     const std::vector<double>& solution_times) {
   const size_t n_channel_blocks = chan_block_freqs.size();
   const size_t n_antennas = used_antenna_names.size();
-  const size_t n_directions = directions.size();
+  const size_t n_directions = patches_per_direction.size();
   const size_t n_times = solution_times.size();
 
   unsigned int n_pol;
@@ -259,7 +254,7 @@ void SolutionWriter::WriteSolverResults(
     soltab.SetComplexValues(contiguous_solutions, std::vector<double>(),
                             !store_phase, history);
     soltab.SetAntennas(used_antenna_names);
-    soltab.SetSources(GetDirectionNames(directions));
+    soltab.SetSources(GetDirectionNames(patches_per_direction));
     if (n_pol > 1) {
       soltab.SetPolarizations(polarizations);
     }
@@ -273,7 +268,7 @@ void SolutionWriter::WriteConstraintResults(
         constraint_solutions,
     base::CalType mode, const std::vector<std::string>& used_antenna_names,
     const std::vector<base::Direction>& source_directions,
-    const std::vector<std::vector<std::string>>& directions,
+    const std::vector<std::vector<std::string>>& patches_per_direction,
     const std::vector<double>& chan_freqs,
     const std::vector<double>& chan_block_freqs, const std::string& history,
     const std::vector<double>& solution_times) {
@@ -348,7 +343,7 @@ void SolutionWriter::WriteConstraintResults(
           h5parm_.CreateSolTab(sol_tab_name, first_result.name, axes);
       soltab.SetValues(contiguous_solutions, weights, history);
       soltab.SetAntennas(used_antenna_names);
-      soltab.SetSources(GetDirectionNames(directions));
+      soltab.SetSources(GetDirectionNames(patches_per_direction));
 
       if (soltab.HasAxis("pol")) {
         std::vector<std::string> polarizations;
@@ -394,5 +389,4 @@ void SolutionWriter::WriteConstraintResults(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

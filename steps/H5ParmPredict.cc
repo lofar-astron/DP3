@@ -46,7 +46,8 @@ H5ParmPredict::H5ParmPredict(const common::ParameterSet& parset,
   if (h5directions.empty())
     throw std::runtime_error("H5Parm has empty dir axis");
 
-  std::string operation = parset.getString(prefix + "operation", "replace");
+  const std::string operation =
+      parset.getString(prefix + "operation", "replace");
 
   if (itsDirections.empty()) {
     itsDirections = h5directions;
@@ -62,17 +63,8 @@ H5ParmPredict::H5ParmPredict(const common::ParameterSet& parset,
   }
 
   for (size_t i = 0; i < itsDirections.size(); ++i) {
-    std::string directionStr = itsDirections[i];
-    std::vector<std::string> directionVec;
-    // each direction should be like '[patch1,patch2]'
-    if (directionStr.size() <= 2 || directionStr[0] != '[' ||
-        directionStr[directionStr.size() - 1] != ']')
-      throw std::runtime_error(
-          "Invalid direction string: expecting array between square brackets, "
-          "e.g. [a, b]");
-    directionVec = common::stringtools::tokenize(
-        directionStr.substr(1, directionStr.size() - 2), ",");
-    auto predictStep = std::make_shared<Predict>(parset, prefix, directionVec);
+    auto predictStep = std::make_shared<Predict>(
+        parset, prefix, common::ParsePatchList(itsDirections[i]));
 
     if (operation == "replace" && i > 0) {
       predictStep->SetOperation("add");
