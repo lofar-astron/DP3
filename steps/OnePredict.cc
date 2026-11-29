@@ -23,7 +23,7 @@
 
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
-#include "common/StreamUtil.h"
+#include "common/StringTools.h"
 
 #include "parmdb/ParmDBMeta.h"
 
@@ -63,15 +63,14 @@ using casacore::Quantum;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::base::PredictModel;
-using dp3::common::operator<<;
 
 namespace dp3::steps {
 
 OnePredict::OnePredict(const common::ParameterSet& parset,
                        const std::string& prefix,
-                       const std::vector<std::string>& source_patterns) {
-  if (!source_patterns.empty()) {
-    init(parset, prefix, source_patterns);
+                       const std::vector<std::string>& patch_list) {
+  if (!patch_list.empty()) {
+    init(parset, prefix, patch_list);
   } else {
     const std::vector<std::string> parset_patterns =
         parset.getStringVector(prefix + "sources", std::vector<std::string>());
@@ -81,7 +80,7 @@ OnePredict::OnePredict(const common::ParameterSet& parset,
 
 void OnePredict::init(const common::ParameterSet& parset,
                       const std::string& prefix,
-                      const std::vector<std::string>& sourcePatterns) {
+                      const std::vector<std::string>& patch_list) {
   name_ = prefix;
   source_db_name_ = parset.getString(prefix + "sourcedb");
   correct_time_smearing_ =
@@ -105,16 +104,14 @@ void OnePredict::init(const common::ParameterSet& parset,
   }
 
   // Save directions specifications to pass to applycal
-  std::stringstream ss;
-  ss << sourcePatterns;
-  direction_str_ = ss.str();
+  direction_str_ = common::PatchListToDirectionString(patch_list);
 
   aocommon::Logger::Debug << "Loading " << source_db_name_
                           << " in predict step for direction " << direction_str_
                           << ".\n";
   sky_model::SkyModelSelection source_db =
       sky_model::SkyModelCache::GetInstance().GetMatchedSkyModel(
-          source_db_name_, sourcePatterns);
+          source_db_name_, patch_list);
   try {
     patch_list_ = source_db.MakePatchList();
     if (patch_list_.empty()) {

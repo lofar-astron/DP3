@@ -221,4 +221,56 @@ BOOST_AUTO_TEST_CASE(pattern_to_regex) {
                     "misc\\.char.*cters.");
 }
 
+BOOST_AUTO_TEST_CASE(parse_patch_list_and_back) {
+  BOOST_CHECK(dp3::common::ParsePatchList("").empty());
+  BOOST_CHECK(dp3::common::ParsePatchList("[]").empty());
+  BOOST_CHECK_EQUAL(dp3::common::PatchListToDirectionString({}), "");
+
+  std::vector<std::string> result = dp3::common::ParsePatchList("A");
+  BOOST_REQUIRE_EQUAL(result.size(), 1);
+  BOOST_CHECK_EQUAL(result.front(), "A");
+  BOOST_CHECK_EQUAL(dp3::common::PatchListToDirectionString(result), "A");
+
+  result = dp3::common::ParsePatchList("[some_patch]");
+  BOOST_REQUIRE_EQUAL(result.size(), 1);
+  BOOST_CHECK_EQUAL(result.front(), "some_patch");
+  BOOST_CHECK_EQUAL(dp3::common::PatchListToDirectionString(result),
+                    "some_patch");
+
+  result = dp3::common::ParsePatchList("Aa1,Bbb2");
+  BOOST_REQUIRE_EQUAL(result.size(), 2);
+  BOOST_CHECK_EQUAL(result.front(), "Aa1");
+  BOOST_CHECK_EQUAL(result.back(), "Bbb2");
+  BOOST_CHECK_EQUAL(dp3::common::PatchListToDirectionString(result),
+                    "Aa1,Bbb2");
+
+  result = dp3::common::ParsePatchList("[xx,y]");
+  BOOST_REQUIRE_EQUAL(result.size(), 2);
+  BOOST_CHECK_EQUAL(result.front(), "xx");
+  BOOST_CHECK_EQUAL(result.back(), "y");
+  BOOST_CHECK_EQUAL(dp3::common::PatchListToDirectionString(result), "xx,y");
+}
+
+BOOST_AUTO_TEST_CASE(get_h5_direction_index) {
+  using dp3::common::GetH5DirectionIndex;
+  BOOST_CHECK(!GetH5DirectionIndex({}, ""));
+  BOOST_CHECK(!GetH5DirectionIndex({}, "a_direction_name"));
+
+  BOOST_CHECK(GetH5DirectionIndex({"a"}, "a") == 0);
+  BOOST_CHECK(GetH5DirectionIndex({"a", "b"}, "b") == 1);
+  BOOST_CHECK(!GetH5DirectionIndex({"a", "b"}, "c"));
+
+  BOOST_CHECK(GetH5DirectionIndex({"a"}, "[a]") == 0);
+  BOOST_CHECK(GetH5DirectionIndex({"a", "b"}, "[b]") == 1);
+  BOOST_CHECK(!GetH5DirectionIndex({"a", "b"}, "[c]"));
+
+  BOOST_CHECK(GetH5DirectionIndex({"[a]"}, "a") == 0);
+  BOOST_CHECK(GetH5DirectionIndex({"[a]", "[b]"}, "b") == 1);
+  BOOST_CHECK(!GetH5DirectionIndex({"[a]", "[b]"}, "c"));
+
+  BOOST_CHECK(GetH5DirectionIndex({"[a]"}, "[a]") == 0);
+  BOOST_CHECK(GetH5DirectionIndex({"[a]", "[b]"}, "[b]") == 1);
+  BOOST_CHECK(!GetH5DirectionIndex({"[a]", "[b]"}, "[c]"));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

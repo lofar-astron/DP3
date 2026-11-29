@@ -7,11 +7,11 @@
 #define LOFAR_COMMON_STRINGUTIL_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// Useful string manipulation methods and classes.
 namespace stringtools {
@@ -165,7 +165,15 @@ std::string expandArrayString(const std::string&);
  */
 std::string PatternToRegex(const std::string& pattern);
 
-}  // namespace common
-}  // namespace dp3
+std::string PatchListToDirectionString(
+    const std::vector<std::string>& patch_list);
+
+std::vector<std::string> ParsePatchList(const std::string& direction_string);
+
+std::optional<size_t> GetH5DirectionIndex(
+    const std::vector<std::string>& h5directions,
+    const std::string& direction_string);
+
+}  // namespace dp3::common
 
 #endif

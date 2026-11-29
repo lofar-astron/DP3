@@ -367,9 +367,9 @@ void SagecalPredict::SetCorrectType(H5Parm& h5_parm,
   }
 }
 
-void SagecalPredict::init(
-    const common::ParameterSet& parset, const std::string& prefix,
-    const std::vector<std::string>& given_source_patterns) {
+void SagecalPredict::init(const common::ParameterSet& parset,
+                          const std::string& prefix,
+                          const std::vector<std::string>& given_patch_list) {
   if (ms_type_ == MsType::kBda) {
     throw std::runtime_error("Does not support BDA data");
   }
@@ -407,18 +407,16 @@ void SagecalPredict::init(
     }
   }
 
-  std::vector<std::string> source_patterns;
+  std::vector<std::string> patch_list = given_patch_list;
   // Order of precedence for getting the sources list:
   // 1) parset.directions key, 2) h5parm directions, 3) parset.sources key
   // withing DDECal, 3) will be invoked because source_patterns in the
   // constructor
-  if (!given_source_patterns.empty()) {
-    source_patterns = given_source_patterns;
-  } else {
-    source_patterns =
+  if (patch_list.empty()) {
+    patch_list =
         parset.getStringVector(prefix + "sources", std::vector<std::string>());
   }
-  if (!source_patterns.empty() && !directions_list_.empty()) {
+  if (!patch_list.empty() && !directions_list_.empty()) {
     throw std::runtime_error(
         "Both sources and directions specified, use only one of them");
   }
@@ -460,34 +458,27 @@ void SagecalPredict::init(
     directions_list_ = h5directions;
   }
 
-  if (!directions_list_.empty() && source_patterns.empty()) {
+  if (!directions_list_.empty() && patch_list.empty()) {
     // Build source patterns from the given directions list
     // only if source_patterns is empty
     for (size_t ci = 0; ci < directions_list_.size(); ci++) {
-      std::string dir = directions_list_[ci];
-      std::vector<std::string> dir_vec;
-      if (dir.size() <= 2 || dir[0] != '[' || dir[dir.size() - 1] != ']')
-        throw std::runtime_error(
-            "Invalid direction string: expecting array between square "
-            "brackets, "
-            "e.g. [a, b, c, ...]");
-      dir_vec =
-          common::stringtools::tokenize(dir.substr(1, dir.size() - 2), ",");
-      for (auto source : dir_vec) {
+      const std::string direction_string = directions_list_[ci];
+      const std::vector<std::string> dir_vec =
+          common::ParsePatchList(direction_string);
+      for (const std::string& source : dir_vec) {
         // only include source if it is not already in the source_patterns
-        if (find(source_patterns.begin(), source_patterns.end(), source) ==
-            source_patterns.end()) {
-          source_patterns.push_back(source);
+        if (find(patch_list.begin(), patch_list.end(), source) ==
+            patch_list.end()) {
+          patch_list.push_back(source);
         }
       }
     }
   }
 
-  // Reconcile source patterns and h5parm directions, if h5parm is given
+  // Reconcile patch list and h5parm directions, if h5parm is given
   if (parm_on_disk_) {
-    for (auto dir : source_patterns) {
-      if (find(h5directions.begin(), h5directions.end(), "[" + dir + "]") ==
-          h5directions.end()) {
+    for (auto dir : patch_list) {
+      if (!common::GetH5DirectionIndex(h5directions, dir)) {
         throw std::runtime_error("Direction " + dir + " not found in " +
                                  h5_name_);
       }
@@ -502,13 +493,13 @@ void SagecalPredict::init(
 
   sky_model::SkyModelSelection sky_model =
       sky_model::SkyModelCache::GetInstance().GetMatchedSkyModel(
-          source_db_name_, source_patterns);
+          source_db_name_, patch_list);
 
   try {
     patch_list_ = sky_model.MakePatchList();
     if (patch_list_.empty()) {
       std::stringstream ss;
-      ss << source_patterns;
+      ss << patch_list;
       throw std::runtime_error("Couldn't find patch for directions " +
                                ss.str());
     }

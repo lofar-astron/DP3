@@ -48,7 +48,7 @@ class OnePredict : public ModelDataStep {
    * @param sourceList Direction names. If empty, obtain sources from the parset
    */
   OnePredict(const common::ParameterSet&, const std::string& prefix,
-             const std::vector<std::string>& source_patterns);
+             const std::vector<std::string>& patch_list);
 
   ~OnePredict() override;
 
