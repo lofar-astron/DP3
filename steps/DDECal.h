@@ -99,7 +99,9 @@ class DDECal : public Step {
   /// Based on progation settings, either copies the previous solution or
   /// writes default values to the new solution.
   /// @param buffer_index Index within the current solution interval set.
-  void InitializeSolutions(size_t buffer_index);
+  /// @param time Mean time of the solution interval, at which the initial
+  /// solutions are read.
+  void InitializeSolutions(size_t buffer_index, double time);
 
   /// Write all solutions to an H5Parm file using itsSolutionWriter.
   void WriteSolutions();
@@ -147,9 +149,6 @@ class DDECal : public Step {
   /// Dimensions: ( solution_interval x step_within_interval x baseline x
   /// channel x correlation )
   xt::xtensor<bool, 5> original_flags_;
-
-  /// The time of the current buffer (in case of solint, average time)
-  double average_time_;
 
   /// For each time, for each channel block, a vector of size nAntennas *
   /// SolverBase::NSolutions() * nPolarizations, with nPolarizations changing

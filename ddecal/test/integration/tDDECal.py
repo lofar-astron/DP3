@@ -1464,6 +1464,135 @@ def test_h5parm_initial_solutions_with_dd_intervals():
     )
 
 
+def check_initial_solutions_per_interval(
+    model_args, solint, interpolation="nearest"
+):
+    """
+    Solve with initial solutions that differ per solution interval, and check
+    that each solution interval starts from the initial solution at the mean
+    time of its time slots.
+    """
+
+    # Generate H5 with initial solutions for each solution interval
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msout=",
+            "steps=[ddecal]",
+            "ddecal.h5parm=initial_solutions.h5",
+            "ddecal.mode=scalarphase",
+            f"ddecal.solint={solint}",
+        ]
+        + model_args
+    )
+    # Give each solution interval its own initial phase
+    with h5py.File("initial_solutions.h5", "r+") as h5:
+        values = h5["sol000/phase000/val"]
+        axes = values.attrs["AXES"].decode().split(",")
+        time_axis = axes.index("time")
+        initial_times = h5["sol000/phase000/time"][...]
+        initial_phases = 0.5 * np.arange(1, initial_times.size + 1)
+        shape = [1] * values.ndim
+        shape[time_axis] = initial_phases.size
+        values[...] = np.broadcast_to(
+            initial_phases.reshape(shape), values.shape
+        )
+
+    # Solve with a negligible step size, so that the solutions stay at the
+    # initial solutions, and without propagating the solutions, so that every
+    # solution interval reads them
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msout=",
+            "steps=[ddecal]",
+            "ddecal.h5parm=solutions.h5",
+            "ddecal.mode=scalarphase",
+            f"ddecal.solint={solint}",
+            "ddecal.maxiter=1",
+            "ddecal.stepsize=1e-9",
+            "ddecal.propagatesolutions=false",
+            "ddecal.initialsolutions.h5parm=initial_solutions.h5",
+            "ddecal.initialsolutions.soltab=[phase000]",
+            f"ddecal.initialsolutions.interpolation={interpolation}",
+        ]
+        + model_args
+    )
+
+    ms = casacore.tables.table(MSIN)
+    ms_times = np.unique(ms.getcol("TIME"))
+    ms.close()
+    interval_times = np.array(
+        [
+            ms_times[start : start + solint].mean()
+            for start in range(0, ms_times.size, solint)
+        ]
+    )
+    if interpolation == "nearest":
+        nearest = np.abs(
+            interval_times[:, np.newaxis] - initial_times[np.newaxis, :]
+        ).argmin(axis=1)
+        expected_phases = initial_phases[nearest]
+    else:
+        expected_phases = np.interp(
+            interval_times, initial_times, initial_phases
+        )
+
+    with h5py.File("solutions.h5", "r") as h5:
+        values = h5["sol000/phase000/val"]
+        axes = values.attrs["AXES"].decode().split(",")
+        phases = np.moveaxis(values[...], axes.index("time"), 0)
+    assert phases.shape[0] == expected_phases.size
+    for interval, expected_phase in enumerate(expected_phases):
+        interval_phases = phases[interval][np.isfinite(phases[interval])]
+        assert interval_phases.size > 0
+        np.testing.assert_allclose(interval_phases, expected_phase, atol=1e-6)
+
+
+def test_h5parm_initial_solutions_match_solution_interval_times():
+    """
+    Test that each solution interval starts from the initial solution at its
+    own time.
+    """
+    check_initial_solutions_per_interval(
+        [f"ddecal.sourcedb={SKYMODEL}"], solint=2
+    )
+
+
+def test_h5parm_initial_solutions_for_partial_solution_interval():
+    """
+    Test that a final solution interval with fewer time slots than the
+    solution interval reads the initial solutions at the mean time of its own
+    time slots, without the padding that fills it up. The six time slots give
+    a final solution interval of two time slots. Linear interpolation makes
+    the initial solution depend on the exact time that is read.
+    """
+    check_initial_solutions_per_interval(
+        [f"ddecal.sourcedb={SKYMODEL}"], solint=4, interpolation="linear"
+    )
+
+
+def test_h5parm_initial_solutions_for_batched_solution_intervals(
+    idgpredict_env,
+):
+    """
+    Test that the solution intervals that DDECal solves in one batch each
+    start from the initial solution at their own time. With IDGPredict,
+    DDECal solves as many solution intervals at once as the IDG buffer holds,
+    which for this small measurement set includes all of them.
+    """
+    if tcf.HAVE_IDG != "TRUE":
+        pytest.skip(reason="IDG is not available")
+
+    check_initial_solutions_per_interval(
+        [
+            f"ddecal.idg.regions={tcf.DDECAL_RESOURCEDIR}/foursources.reg",
+            "ddecal.idg.images=[foursources-model.fits]",
+        ],
+        solint=2,
+    )
+
+
 def test_tec_with_dd_intervals():
     """
     Tests the resampling of constraint results when DD intervals are used. This
