@@ -556,12 +556,17 @@ void SagecalPredict::updateFromH5(const double startTime) {
 
   size_t dir_index = 0;
   for (auto dir : directions_list_) {
-    hsize_t direction_index = sol_tab_->GetDirIndex(dir);
-    std::unique_ptr<JonesParameters> Jones_params_ =
-        std::make_unique<JonesParameters>(
-            getInfoOut().chanFreqs(), times, getInfoOut().antennaNames(),
-            gain_type_, interp_type_, direction_index, sol_tab_, sol_tab2_,
-            invert_, parm_expressions_.size(), missing_ant_behavior_);
+    std::unique_ptr<JonesParameters> Jones_params_;
+    {
+      // HDF5 is not thread-safe, and the solution tables are shared with the
+      // steps of the other directions, which read them in parallel.
+      std::lock_guard<std::mutex> lock(OneApplyCal::GetHdf5Mutex());
+      const hsize_t direction_index = sol_tab_->GetDirIndex(dir);
+      Jones_params_ = std::make_unique<JonesParameters>(
+          getInfoOut().chanFreqs(), times, getInfoOut().antennaNames(),
+          gain_type_, interp_type_, direction_index, sol_tab_, sol_tab2_,
+          invert_, parm_expressions_.size(), missing_ant_behavior_);
+    }
 
     // shape : ncorr x n_stations x ntime*nfreq (ncorr:2,4)
     const casacore::Cube<casacore::Complex>& gains = Jones_params_->GetParms();

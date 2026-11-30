@@ -117,8 +117,8 @@ class SagecalPredict : public ModelDataStep {
     bool is_updated_;
   };
 
-  // Singleton to open and read H5 file only by one thread
-  // But H5Parm itself is assumed thread-safe
+  // Singleton to open the H5 file only once, by one thread. Reading from it
+  // is not thread-safe, so updateFromH5() locks OneApplyCal::theirHDF5Mutex.
   class H5ParmSingle {
    public:
     H5ParmSingle(H5ParmSingle const&) = delete;
