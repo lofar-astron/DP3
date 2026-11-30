@@ -58,6 +58,8 @@ class CMakeBuild(build_ext):
             # py310_wheel.docker creates a fake libpython.so so the BLAS check
             # binary fails due to missing python symbols.
             "-DCHECK_BLAS=Off",
+            # Enable calibration aggregation in binary wheels
+            "-DUSE_CALIBRATION_AGGREGATION=On",
         ]
         build_args = []
 

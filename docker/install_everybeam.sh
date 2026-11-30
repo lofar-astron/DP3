@@ -19,8 +19,10 @@ pushd /tmp
 
 echo "Cloning EveryBeam ${EVERYBEAM_VERSION}"
 
-git clone --branch v${EVERYBEAM_VERSION} --depth 1 \
-  https://git.astron.nl/RD/EveryBeam.git --recursive --shallow-submodules
+# Using git clone + git checkout supports both real versions (vX.Y.Z) and
+# commit hashes.
+git clone https://git.astron.nl/RD/EveryBeam.git --recursive --shallow-submodules
+(cd EveryBeam && git checkout ${EVERYBEAM_VERSION})
 
 echo "Configuring, building & installing EveryBeam ${EVERYBEAM_VERSION}"
 pushd EveryBeam
