@@ -66,7 +66,6 @@ namespace steps {
 
 DDECal::DDECal(const common::ParameterSet& parset, const std::string& prefix)
     : settings_(parset, prefix),
-      average_time_(0),
       solutions_(),
       initial_solutions_(parset, prefix),
       requested_solution_interval_(settings_.solution_interval),
@@ -546,7 +545,7 @@ void DDECal::ShowAggregateTimings(std::ostream& os, double total_time) const {
 }
 #endif
 
-void DDECal::InitializeSolutions(size_t buffer_index) {
+void DDECal::InitializeSolutions(size_t buffer_index, double time) {
   const size_t solution_index = first_solution_index_ + buffer_index;
   assert(solution_index < solutions_.size());
 
@@ -567,7 +566,7 @@ void DDECal::InitializeSolutions(size_t buffer_index) {
     initial_solutions_.Read(settings_, solutions_[solution_index],
                             getInfoOut().GetUsedAntennaNames(),
                             channel_block_frequencies_, source_directions_,
-                            average_time_);
+                            time);
   } else {
     const size_t n_solutions = settings_.GetNSolutions();
     const size_t n_solution_values = n_solutions *
@@ -710,6 +709,13 @@ void DDECal::doSolve() {
       aocommon::Logger::Debug
           << "Initializing DDECal solver for current calibration interval.\n";
 
+      // The mean time of the solution interval, before any padding below
+      double interval_time = 0.0;
+      for (const std::unique_ptr<DPBuffer>& buffer : input_buffers_[i]) {
+        interval_time += buffer->GetTime();
+      }
+      interval_time /= input_buffers_[i].size();
+
       // If the input buffers are not filled up to the requested solution
       // interval, fill them with padding buffers. This padding is used by the
       // solver algorithms, and they are removed once the solver execution in
@@ -758,7 +764,7 @@ void DDECal::doSolve() {
       std::vector<base::DPBuffer>& solve_buffers = weighted_buffers;
 #endif
 
-      InitializeSolutions(i);
+      InitializeSolutions(i, interval_time);
 
       solve_timer_.start();
 
@@ -775,9 +781,8 @@ void DDECal::doSolve() {
               << "Running DDECal " << (aggregated ? "aggregated " : "")
               << "single-visibility solver for current calibration "
                  "interval.\n";
-          solveResult =
-              solver_->Solve(solve_data, solutions_[solution_index],
-                             average_time_ / requested_solution_interval_);
+          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
+                                       interval_time);
         } break;
         case ddecal::SolverDataUse::kDual: {
           const ddecal::DuoSolveData solve_data(
@@ -791,9 +796,8 @@ void DDECal::doSolve() {
               << "Running DDECal " << (aggregated ? "aggregated " : "")
               << "dual-visibility solver for current calibration "
                  "interval.\n";
-          solveResult =
-              solver_->Solve(solve_data, solutions_[solution_index],
-                             average_time_ / requested_solution_interval_);
+          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
+                                       interval_time);
         } break;
         case ddecal::SolverDataUse::kFull: {
           const ddecal::FullSolveData solve_data(
@@ -807,9 +811,8 @@ void DDECal::doSolve() {
                                   << (aggregated ? "aggregated " : "")
                                   << "solver for current calibration "
                                      "interval.\n";
-          solveResult =
-              solver_->Solve(solve_data, solutions_[solution_index],
-                             average_time_ / requested_solution_interval_);
+          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
+                                       interval_time);
         } break;
       }
 
@@ -1012,7 +1015,6 @@ bool DDECal::process(std::unique_ptr<DPBuffer> bufin) {
 
     // Clean up, prepare for next iteration
     first_solution_index_ += input_buffers_.size();
-    average_time_ = 0;
     visibilities_in_interval_.assign(visibilities_in_interval_.size(),
                                      std::pair<size_t, size_t>(0, 0));
     weights_per_antenna_.assign(weights_per_antenna_.size(), 0.0);
@@ -1170,8 +1172,6 @@ void DDECal::doPrepare() {
   }
 
   predict_timer_.stop();
-
-  average_time_ += average_time_ + input_buffer->GetTime();
 }
 
 void DDECal::WriteSolutions() {
