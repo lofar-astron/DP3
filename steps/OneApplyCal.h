@@ -72,6 +72,8 @@ class OneApplyCal : public Step {
 
   bool invert() { return itsInvert; }
 
+  static std::mutex& GetHdf5Mutex() { return theirHDF5Mutex; }
+
  private:
   /// Read parameters from the associated parmdb and store them in
   /// itsJonesParameters
@@ -154,7 +156,9 @@ class OneApplyCal : public Step {
   // called from process(..).
   std::vector<schaapcommon::h5parm::SolTab> solution_tables_;
 
-  static std::mutex theirHDF5Mutex;  ///< Prevent parallel access to HDF5
+  /// Prevents parallel access to HDF5, which is not thread-safe. Other steps
+  /// that read H5Parm files use this mutex too.
+  static std::mutex theirHDF5Mutex;
 };
 
 }  // namespace steps
