@@ -24,6 +24,16 @@
     - if: $CI_COMMIT_TAG
       when: always
       allow_failure: false
+    # If any wheel building script changes in an MR, build one binary wheel.
+    # Building the other wheels remains optional, since the job is long.
+    - if: $CI_JOB_NAME == "build-wheel-313" && $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docker/install_*.sh
+        - docker/make_wheels.sh
+        - docker/py_wheel.docker
+        - setup.py
+      when: always
+      allow_failure: false
     - when: manual
       allow_failure: true
 

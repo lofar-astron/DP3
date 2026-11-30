@@ -37,6 +37,8 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(ska_sdp_func)
 
+target_compile_options(ska_sdp_func PRIVATE -Wno-zero-as-null-pointer-constant)
+
 # Upstream's compiler_options.cmake links the shared library with
 # -static-libgcc -static-libstdc++ on GCC, which embeds a copy of libstdc++
 # (including its __cxa_throw and transactional-memory clones) in
