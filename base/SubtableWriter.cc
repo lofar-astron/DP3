@@ -4,11 +4,10 @@
 #include <casacore/casa/Containers/Record.h>
 #include <casacore/measures/Measures/MFrequency.h>
 #include <casacore/measures/TableMeasures/TableMeasDesc.h>
+#include <casacore/tables/DataMan/StandardStMan.h>
 #include <casacore/tables/Tables/ArrColDesc.h>
 #include <casacore/tables/Tables/ArrayColumn.h>
-#include <casacore/tables/Tables/ArrayColumn.h>
 #include <casacore/tables/Tables/ScaColDesc.h>
-#include <casacore/tables/Tables/ScalarColumn.h>
 #include <casacore/tables/Tables/ScalarColumn.h>
 #include <casacore/tables/Tables/SetupNewTab.h>
 #include <casacore/measures/Measures/Stokes.h>
@@ -21,10 +20,31 @@ using namespace casacore;
 SubtableWriter::SubtableWriter(std::string path, const int nr_channels)
     : path_{path} {
   TableDesc desc = MS::requiredTableDesc();
-  SetupNewTable main_table(path_, desc, Table::New);
 
   const int kNCorrelations = 4;
   casacore::IPosition dataShape(2, kNCorrelations, nr_channels);
+
+  // Define DATA and WEIGHT_SPECTRUM before the table is created. This lets
+  // casacore size the storage manager for these fixed-shape columns. Adding
+  // them afterwards would reuse the default StandardStMan, whose bucket can
+  // be smaller than a single cell; SSMBase::addColumn() then throws and its
+  // exception cleanup can crash in SSMBase::removeColumn().
+  ArrayColumnDesc<std::complex<float>> data_column_desc =
+      ArrayColumnDesc<std::complex<float>>(
+          MS::columnName(casacore::MSMainEnums::DATA));
+  data_column_desc.setShape(dataShape);
+  data_column_desc.setOptions(ColumnDesc::Direct | ColumnDesc::FixedShape);
+  desc.addColumn(data_column_desc);
+
+  ArrayColumnDesc<float> weight_spectrum_column_desc = ArrayColumnDesc<float>(
+      MS::columnName(casacore::MSMainEnums::WEIGHT_SPECTRUM));
+  weight_spectrum_column_desc.setShape(dataShape);
+  weight_spectrum_column_desc.setOptions(ColumnDesc::Direct |
+                                         ColumnDesc::FixedShape);
+  desc.addColumn(weight_spectrum_column_desc);
+
+  SetupNewTable main_table(path_, desc, Table::New);
+
   desc.rwColumnDesc("SIGMA").setShape(IPosition(1, kNCorrelations));
   desc.rwColumnDesc("SIGMA").setOptions(ColumnDesc::Option::FixedShape |
                                         ColumnDesc::Option::Direct);
@@ -58,22 +78,13 @@ SubtableWriter::SubtableWriter(std::string path, const int nr_channels)
   main_table.bindColumn("FLAG_ROW", storage_manager);
   main_table.bindColumn("OBSERVATION_ID", storage_manager);
 
+  // Bind the remaining columns, including DATA and WEIGHT_SPECTRUM, to a
+  // StandardStMan that is sized for the complete table description.
+  StandardStMan data_storage_manager;
+  main_table.bindAll(data_storage_manager);
+
   ms_ = MeasurementSet(main_table);
   ms_.createDefaultSubtables(Table::New);
-
-  ArrayColumnDesc<std::complex<float>> data_column_desc =
-      ArrayColumnDesc<std::complex<float>>(
-          MS::columnName(casacore::MSMainEnums::DATA));
-  data_column_desc.setShape(dataShape);
-  data_column_desc.setOptions(ColumnDesc::Direct | ColumnDesc::FixedShape);
-  ms_.addColumn(data_column_desc);
-
-  ArrayColumnDesc<float> weight_spectrum_column_desc = ArrayColumnDesc<float>(
-      MS::columnName(casacore::MSMainEnums::WEIGHT_SPECTRUM));
-  weight_spectrum_column_desc.setShape(dataShape);
-  weight_spectrum_column_desc.setOptions(ColumnDesc::Direct |
-                                         ColumnDesc::FixedShape);
-  ms_.addColumn(weight_spectrum_column_desc);
 };
 
 void SubtableWriter::WriteDataDescEntry(size_t spectralWindowId,

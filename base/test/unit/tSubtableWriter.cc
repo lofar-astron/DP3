@@ -1,5 +1,6 @@
 #include <base/SubtableWriter.h>
 
+#include <complex>
 #include <filesystem>
 
 #include <boost/filesystem.hpp>  // for the unique_path generation
@@ -7,6 +8,7 @@
 #include <boost/test/data/test_case.hpp>
 
 #include <casacore/ms/MeasurementSets/MeasurementSet.h>
+#include <casacore/tables/Tables/ArrayColumn.h>
 #include <casacore/tables/Tables/ScalarColumn.h>
 
 namespace {
@@ -55,6 +57,22 @@ BOOST_FIXTURE_TEST_CASE(measurementset_create, CleanUpFixture) {
   dp3::base::SubtableWriter writer(path);
 
   BOOST_CHECK(std::filesystem::exists(path));
+}
+
+BOOST_FIXTURE_TEST_CASE(measurementset_create_many_channels, CleanUpFixture) {
+  // The fixed-shape DATA and WEIGHT_SPECTRUM columns must fit in the
+  // storage manager bucket, also for a realistic number of channels.
+  const int nr_channels = 128;
+  dp3::base::SubtableWriter writer(path, nr_channels);
+
+  casacore::MeasurementSet ms(path);
+  const casacore::IPosition expected_shape(2, 4, nr_channels);
+  BOOST_CHECK_EQUAL(
+      casacore::ArrayColumn<std::complex<float>>(ms, "DATA").shape(0),
+      expected_shape);
+  BOOST_CHECK_EQUAL(
+      casacore::ArrayColumn<float>(ms, "WEIGHT_SPECTRUM").shape(0),
+      expected_shape);
 }
 
 BOOST_FIXTURE_TEST_CASE(observation_table, WriterFixture) {

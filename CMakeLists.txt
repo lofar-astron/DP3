@@ -771,6 +771,7 @@ if(BUILD_TESTING)
 
   set(TEST_FILENAMES
       aartfaac/test/unit/tAntennaConfig.cc
+      aartfaac/test/unit/tFile.cc
       antennaflagger/test/unit/tFlagger.cc
       base/test/runtests.cc
       base/test/unit/tBaselineSelection.cc
