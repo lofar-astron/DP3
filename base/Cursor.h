@@ -9,8 +9,7 @@
 #include <cassert>
 #include <complex>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Multi-dimensional iterators.
 
@@ -171,7 +170,6 @@ class const_cursor {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

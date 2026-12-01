@@ -5,12 +5,10 @@
 
 #include "base/DPBuffer.h"
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 /// Wrapper class around DPBuffer, which allows passing a
 /// std::unique_ptr<DPBuffer> to Step::process().
 using PyDpBuffer = aocommon::py::PyUniquePointer<dp3::base::DPBuffer>;
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

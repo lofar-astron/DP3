@@ -11,8 +11,7 @@
 
 using dp3::base::BdaBuffer;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 namespace {
 template <typename MatrixType>
@@ -363,5 +362,4 @@ template class SolveData<std::complex<float>>;
 template class SolveData<aocommon::MC2x2F>;
 template class SolveData<aocommon::MC2x2FDiag>;
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

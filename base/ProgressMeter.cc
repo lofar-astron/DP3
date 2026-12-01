@@ -14,8 +14,7 @@
 
 using aocommon::Logger;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 // If we have lots and lots of progress meters we should figure out
 // a way to reclaim the following storage.
@@ -118,5 +117,4 @@ void ProgressMeter::update(double value, bool force) {
   }
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

@@ -8,8 +8,7 @@
 #include <casacore/tables/Tables/ScalarColumn.h>
 #include <casacore/tables/Tables/TableRecord.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 namespace DP3MS {
 
 /// BDA_TIME_AXIS table.
@@ -53,5 +52,4 @@ std::string ReadAntennaSet(const casacore::MeasurementSet& ms) {
   return antenna_set;
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

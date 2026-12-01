@@ -97,8 +97,7 @@ using dp3::steps::OutputStep;
 using dp3::steps::Step;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// Create an output step, either an MSWriter, MSUpdater or an MSBDAWriter
 /// If no data are modified (for example if only count was done),
@@ -678,5 +677,4 @@ void SetNThreads(size_t n_threads) {
   Step::SetThreadingIsInitialized();
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

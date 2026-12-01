@@ -16,8 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// Point: A point in a 2-D space.
 typedef std::pair<double, double> Point;
@@ -144,7 +143,6 @@ class Box {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

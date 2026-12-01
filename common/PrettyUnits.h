@@ -8,8 +8,7 @@
 
 #include <string>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \brief Print units in a human-readable way
 class PrettyUnits : public std::string {
@@ -31,7 +30,6 @@ class PrettyFrequency : public PrettyUnits {
       : PrettyUnits(frequency, "Hz", precision) {}
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

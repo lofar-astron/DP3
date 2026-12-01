@@ -8,8 +8,7 @@
 
 #include "ParmFacadeRep.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// \ingroup ParmDB
 /// \brief Data access the parameter database.
@@ -226,7 +225,6 @@ class ParmFacade {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

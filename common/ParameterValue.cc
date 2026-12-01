@@ -11,8 +11,7 @@
 
 typedef std::runtime_error ParException;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 ParameterValue::ParameterValue(const std::string& value, bool trim)
     : itsValue(value) {
@@ -323,5 +322,4 @@ time_t ParameterValue::StringToTime_t(const std::string& aString) {
   return theTime;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

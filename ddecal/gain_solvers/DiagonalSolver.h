@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class DiagonalSolver final : public SolverBase {
  public:
@@ -40,7 +39,6 @@ class DiagonalSolver final : public SolverBase {
       std::vector<std::vector<Complex>>& vs) const;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_DIAGONAL_SOLVER_H

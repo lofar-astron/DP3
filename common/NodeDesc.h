@@ -16,8 +16,7 @@
 
 #include "ParameterSet.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// @ingroup LMWCommon
 /// @brief Description of a node in a cluster.
@@ -78,7 +77,6 @@ class NodeDesc {
   std::vector<std::string> itsMounts;   ///< and their mount points
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

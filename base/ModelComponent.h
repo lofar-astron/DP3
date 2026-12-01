@@ -8,8 +8,7 @@
 
 #include <memory>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 class ModelComponentVisitor;
 struct Direction;
@@ -27,7 +26,6 @@ class ModelComponent {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

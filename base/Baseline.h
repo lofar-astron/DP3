@@ -12,12 +12,10 @@
 #include <cstddef>
 #include <utility>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 typedef std::pair<size_t, size_t> Baseline;
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

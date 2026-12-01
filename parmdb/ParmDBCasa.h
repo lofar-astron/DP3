@@ -18,8 +18,7 @@
 
 #include "common/Types.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// @ingroup ParmDB
 /// @{
@@ -170,7 +169,6 @@ class ParmDBCasa : public ParmDBRep {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

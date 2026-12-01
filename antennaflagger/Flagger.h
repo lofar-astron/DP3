@@ -12,8 +12,7 @@
 #include "common/baseline_indices.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace antennaflagger {
+namespace dp3::antennaflagger {
 
 /*
  * AntennaFlagger uses statistics to find bad antennas for a visibility data
@@ -157,7 +156,6 @@ class Flagger {
   xt::xtensor<std::complex<float>, 3> stats_antenna_sum_square_;
 };
 
-}  // namespace antennaflagger
-}  // namespace dp3
+}  // namespace dp3::antennaflagger
 
 #endif  // DP3_ANTENNAFLAGGER_FLAGGER_H_

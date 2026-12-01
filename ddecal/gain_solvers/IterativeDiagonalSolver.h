@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 template <typename VisMatrix>
 class IterativeDiagonalSolver final : public SolverBase {
@@ -37,7 +36,6 @@ class IterativeDiagonalSolver final : public SolverBase {
 extern template class IterativeDiagonalSolver<aocommon::MC2x2F>;
 extern template class IterativeDiagonalSolver<aocommon::MC2x2FDiag>;
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_BDA_ITERATIVE_DIAGONAL_SOLVER_H

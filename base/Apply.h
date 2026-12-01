@@ -11,8 +11,7 @@
 
 #include <complex>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Apply station Jones matrices to a set of visibilities.
 
@@ -36,7 +35,6 @@ void apply(size_t nBaseline, size_t nChannel, const_cursor<Baseline> baselines,
            const_cursor<double> coeff, cursor<std::complex<double>> data);
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

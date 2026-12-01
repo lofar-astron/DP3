@@ -9,9 +9,7 @@
 
 #include <schaapcommon/threading/threadpool.h>
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 
 /// Connect a series of steps and execute them.
 void Execute(const std::vector<std::shared_ptr<Step>>& steps) {
@@ -39,6 +37,4 @@ dp3::common::ParameterSet CreateParameterSet(
   return result;
 }
 
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test

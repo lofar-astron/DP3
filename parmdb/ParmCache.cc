@@ -8,8 +8,7 @@
 #include "ParmDBLocker.h"
 #include "ParmDB.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmCache::ParmCache(ParmSet& parmSet) : itsParmSet(&parmSet) {}
 
@@ -51,5 +50,4 @@ void ParmCache::flush() {
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

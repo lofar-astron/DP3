@@ -24,8 +24,7 @@
 using dp3::base::BdaBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// class representing a group of baselines that have the same averaging / data
 /// shape
@@ -274,5 +273,4 @@ void BdaGroupPredict::finish() {
   }
   getNextStep()->finish();
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

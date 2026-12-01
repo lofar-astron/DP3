@@ -58,8 +58,7 @@ xt::xtensor<int, 1> FindOutliers(float sigma, size_t max_iterations,
 }
 }  // namespace
 
-namespace dp3 {
-namespace antennaflagger {
+namespace dp3::antennaflagger {
 
 xt::xtensor<std::complex<float>, 2> Flagger::ComputeStatsStdDev(
     const dp3::base::DPBuffer::DataType& data) {
@@ -252,5 +251,4 @@ xt::xtensor<int, 1> Flagger::FindBadStations(float sigma, int max_iterations) {
   return antenna_flags;
 }
 
-}  // namespace antennaflagger
-}  // namespace dp3
+}  // namespace dp3::antennaflagger

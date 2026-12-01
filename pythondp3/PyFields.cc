@@ -11,8 +11,7 @@ using dp3::common::Fields;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 void WrapFields(py::module &m) {
   py::class_<Fields, std::shared_ptr<Fields>> fields(m, "Fields");
@@ -65,5 +64,4 @@ void WrapFields(py::module &m) {
   }
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

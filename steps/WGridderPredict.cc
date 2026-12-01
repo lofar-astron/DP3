@@ -42,8 +42,7 @@ namespace {
 size_t alignto4(size_t i) { return ((i + 3) / 4) * 4; }
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 WGridderPredict::WGridderPredict(const ParameterSet& parset,
                                  const std::string& prefix)
@@ -488,5 +487,4 @@ size_t WGridderPredict::GetAllocatableBuffers(size_t memory) {
   return n_buffers;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

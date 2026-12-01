@@ -10,8 +10,7 @@
 
 #include <casacore/casa/Containers/Record.h>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// \ingroup ParmDB
 /// \brief Data access the parameter database.
@@ -145,7 +144,6 @@ class ParmFacadeRep {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

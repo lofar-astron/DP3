@@ -8,8 +8,7 @@
 
 #include "steps/InputStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class MockInput : public InputStep {
  public:
@@ -23,7 +22,6 @@ class MockInput : public InputStep {
   void show(std::ostream&) const override;
   std::string_view getStepName() const override { return "MockInput"; }
 };
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

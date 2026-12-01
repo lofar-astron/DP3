@@ -30,8 +30,7 @@ using namespace casacore;
 
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 static std::string MakeSaveFilename(std::string path,
                                     const std::string& ms_name,
@@ -410,5 +409,4 @@ void FlagCounter::saveChannel(int64_t nPoints,
   }
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

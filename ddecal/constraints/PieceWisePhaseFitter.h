@@ -8,8 +8,7 @@
 #include <iterator>
 #include <cmath>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class PieceWisePhaseFitter {
  public:
@@ -401,7 +400,6 @@ class PieceWisePhaseFitter {
   }
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

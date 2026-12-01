@@ -7,8 +7,7 @@
 #include <EveryBeam/everybeam.h>
 #include <EveryBeam/telescope.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /**
  * Retrieve the everybeam telescope from a Measurement Set.
@@ -38,7 +37,6 @@ std::vector<size_t> GetStationIndices(
     const everybeam::Telescope& telescope,
     const std::vector<std::string>& station_names);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

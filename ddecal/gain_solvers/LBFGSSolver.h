@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 #ifdef HAVE_LIBDIRAC
 class LBFGSSolver final : public SolverBase {
@@ -84,7 +83,6 @@ class LBFGSSolver final : public SolverBase {
   SolverMode mode_;
 };
 #endif /* HAVE_LIBDIRAC */
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_LBFGS_SOLVER_H

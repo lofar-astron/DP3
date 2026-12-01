@@ -20,8 +20,7 @@
 #include "MsReader.h"
 #include "ResultStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 /// @brief DP3 step reading from multiple MSs
 
 /// This class is an InputStep step reading the data from multiple
@@ -114,7 +113,6 @@ class MultiMsReader final : public InputStep {
   unsigned int n_fill_channels_;  ///< nr of channels for missing MSs
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

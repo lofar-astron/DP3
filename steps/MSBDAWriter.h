@@ -13,8 +13,7 @@
 
 #include "OutputStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /**
  * @brief Step for writing BDA data to an MS.
@@ -86,7 +85,6 @@ class MSBDAWriter : public OutputStep {
   casacore::Table ms_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * Iterative full Jones solver supporting direction-dependent solution
@@ -44,7 +43,6 @@ class IterativeFullJonesSolver final : public SolverBase {
                       SolutionTensor& next_solutions);
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_ITERATIVE_SCALAR_SOLVER_H

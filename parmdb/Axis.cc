@@ -11,8 +11,7 @@
 
 #include "common/StreamUtil.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 // Initialize static.
 unsigned int Axis::theirId = 0;
@@ -465,5 +464,4 @@ Axis::ShPtr OrderedAxis::compress(size_t factor) const {
   return std::make_shared<OrderedAxis>(centers, widths);
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

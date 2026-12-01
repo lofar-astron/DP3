@@ -12,9 +12,7 @@
 #include "steps/Step.h"
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 
 /// Connect a series of steps and execute them.
 void Execute(const std::vector<std::shared_ptr<Step>>& steps);
@@ -35,8 +33,6 @@ inline std::string Show(const Step& step) {
   return output.str();
 }
 
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test
 
 #endif

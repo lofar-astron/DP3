@@ -15,8 +15,7 @@
 
 using std::size_t;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 ProximityClustering::ProximityClustering(
     const std::vector<ProximityClustering::Coordinate> &coordinates)
@@ -79,5 +78,4 @@ std::vector<std::vector<size_t>> ProximityClustering::Group(
   return std::move(clusters_);
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

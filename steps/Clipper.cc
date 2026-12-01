@@ -14,8 +14,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Clipper::Clipper(const common::ParameterSet& parset, const std::string& prefix)
     : name_(prefix),
@@ -183,5 +182,4 @@ bool Clipper::process(std::unique_ptr<DPBuffer> buffer) {
 
 void Clipper::finish() { getNextStep()->finish(); }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

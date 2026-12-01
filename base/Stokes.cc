@@ -7,10 +7,8 @@
 
 #include "Stokes.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 Stokes::Stokes() : I(0.0), Q(0.0), U(0.0), V(0.0) {}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

@@ -23,8 +23,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Upsample::Upsample(const common::ParameterSet& parset,
                    const std::string& prefix)
@@ -167,5 +166,4 @@ void Upsample::finish() {
   // Let the next steps finish.
   getNextStep()->finish();
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

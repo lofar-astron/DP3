@@ -23,8 +23,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class WGridderPredict : public ModelDataStep {
  public:
@@ -132,7 +131,6 @@ class WGridderPredict : public ModelDataStep {
   xt::xtensor<double, 3> uvw_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // header guard

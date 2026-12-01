@@ -40,8 +40,7 @@ using casacore::TableRow;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 StationAdder::StationAdder(const common::ParameterSet& parset,
                            const std::string& prefix)
@@ -612,5 +611,4 @@ void StationAdder::updateBeamInfo(const std::string& msName, size_t origNant,
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

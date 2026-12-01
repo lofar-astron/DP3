@@ -10,8 +10,7 @@
 using dp3::base::BdaBuffer;
 using dp3::base::DPBuffer;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 std::size_t MockStep::TotalRowCount() const {
   std::size_t count = 0;
@@ -21,5 +20,4 @@ std::size_t MockStep::TotalRowCount() const {
   return count;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

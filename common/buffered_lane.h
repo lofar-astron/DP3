@@ -9,8 +9,7 @@
 
 #include <vector>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 template <typename Tp>
 class lane_write_buffer {
@@ -103,7 +102,6 @@ class lane_read_buffer {
   aocommon::Lane<Tp>* _lane;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

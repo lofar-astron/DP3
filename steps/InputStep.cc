@@ -27,8 +27,7 @@ using casacore::IPosition;
 using casacore::Matrix;
 using casacore::RefRows;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 InputStep::~InputStep() = default;
 
@@ -97,5 +96,4 @@ std::unique_ptr<InputStep> InputStep::CreateReader(
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

@@ -14,8 +14,7 @@
 #include "ResultStep.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step for clipping bright sources from the data
 /// This class is a Step class that predicts visibilities from
@@ -69,7 +68,6 @@ class Clipper : public Step {
   base::DPBuffer::FlagsType last_flags_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

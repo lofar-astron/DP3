@@ -38,8 +38,7 @@ using casacore::MDirection;
 using casacore::MEpoch;
 using casacore::MVEpoch;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 namespace {
 inline MDirection::Types GetFrame(const std::string& frame_string) {
@@ -288,5 +287,4 @@ void PhaseShift::fillEulerMatrix(Matrix<double>& mat,
   mat(2, 2) = sindec;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

@@ -18,8 +18,7 @@
 
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step that expands BDA data in BdaBuffers to regular data in
 /// DPBuffers.
@@ -97,7 +96,6 @@ class BdaExpander : public Step {
   std::string step_name_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

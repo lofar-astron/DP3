@@ -16,8 +16,7 @@
 
 using namespace std;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 NodeDesc::NodeDesc(const ParameterSet& parset) {
   itsName = parset.getString("NodeName");
@@ -122,5 +121,4 @@ void NodeDesc::write(ostream& os, const std::string& prefix) const {
   os << prefix << "NodeMountPoints = " << itsMounts << endl;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

@@ -13,8 +13,7 @@
 #include <EveryBeam/telescope/mwa.h>
 #include <EveryBeam/telescope/phasedarray.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 std::vector<size_t> GetStationIndices(
     const everybeam::Telescope& telescope,
@@ -46,5 +45,4 @@ std::vector<size_t> GetStationIndices(
   return station_to_msindex;
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

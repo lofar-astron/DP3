@@ -14,9 +14,7 @@
 
 #include "base/DPBuffer.h"
 
-namespace dp3 {
-
-namespace steps {
+namespace dp3::steps {
 
 /**
  * This function and the other Make*Zero functions set a Stokes value to
@@ -72,8 +70,6 @@ class NullStokes : public Step {
   bool modify_v_;
 };
 
-}  // namespace steps
-
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

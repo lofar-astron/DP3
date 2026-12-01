@@ -23,8 +23,7 @@ class MeasurementSet;
 class RefRows;
 }  // namespace casacore
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief Abstract base class for a Step generating input
 
@@ -77,7 +76,6 @@ class InputStep : public Step {
   dp3::common::Fields fields_to_read_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

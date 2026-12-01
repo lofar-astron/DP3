@@ -17,8 +17,7 @@
 #include <ia64regs.h>
 #endif
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \brief Very accurate timer for elapsed times.
 
@@ -144,9 +143,7 @@ using NSTimer = BaseTimer<std::chrono::steady_clock>;
  */
 template <class T, class Clock = std::chrono::steady_clock>
 #if __cplusplus > 201703L
-requires requires(T& t, double d) {
-  t += d;
-}
+requires requires(T& t, double d) { t += d; }
 #endif
 class ScopedMicroSecondAccumulator {
  public:
@@ -166,7 +163,6 @@ class ScopedMicroSecondAccumulator {
   T& accumulator_;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

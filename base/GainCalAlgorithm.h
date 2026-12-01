@@ -14,9 +14,7 @@
 
 #include <schaapcommon/threading/recursivefor.h>
 
-namespace dp3 {
-
-namespace base {
+namespace dp3::base {
 /// @brief DPPP step class to apply a calibration correction to the data
 
 class GainCalAlgorithm {
@@ -117,7 +115,6 @@ class GainCalAlgorithm {
   std::vector<double> _dgs;  ///< convergence history
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

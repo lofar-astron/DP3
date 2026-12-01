@@ -9,8 +9,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step class that does nothing.
 /// This class is an empty Step subclass to use as implementation template.
@@ -55,7 +54,6 @@ class DummyStep : public Step {
   common::NSTimer timer_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

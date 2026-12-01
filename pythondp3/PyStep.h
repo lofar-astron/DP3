@@ -7,8 +7,7 @@
 #include "steps/Step.h"
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 class PyStep final : public steps::Step {
  public:
@@ -32,7 +31,6 @@ class PyStep final : public steps::Step {
   void finish() override;
 };
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3
 
 #endif  // DP3_STEPS_PYDPSTEP_H_

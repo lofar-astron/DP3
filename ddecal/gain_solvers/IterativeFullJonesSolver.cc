@@ -12,8 +12,7 @@
 
 using aocommon::MC2x2F;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 IterativeFullJonesSolver::SolveResult IterativeFullJonesSolver::Solve(
     const FullSolveData& data, std::vector<std::vector<DComplex>>& solutions,
@@ -224,5 +223,4 @@ void IterativeFullJonesSolver::AddOrSubtractDirection(
       });
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

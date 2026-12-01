@@ -17,8 +17,7 @@ using dp3::base::DPInfo;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 namespace {
 
@@ -241,5 +240,4 @@ Parameters:
                     "Polarizations of the measurement set");
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

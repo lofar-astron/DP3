@@ -14,8 +14,7 @@
 
 #include "base/DPBuffer.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class BdaSolverBuffer;
 
@@ -247,7 +246,6 @@ extern template class SolveData<std::complex<float>>;
 extern template class SolveData<aocommon::MC2x2F>;
 extern template class SolveData<aocommon::MC2x2FDiag>;
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

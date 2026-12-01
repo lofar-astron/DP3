@@ -8,8 +8,7 @@
 #include <numeric>
 #include <tuple>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 SolutionResampler::SolutionResampler(
     const std::vector<size_t>& n_solutions_per_direction, size_t n_antennas,
@@ -197,5 +196,4 @@ std::pair<size_t, size_t> SolutionResampler::MapResampledToOriginal(
   return std::make_pair(major_time_index, inner_offset);
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

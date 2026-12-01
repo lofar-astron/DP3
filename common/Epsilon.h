@@ -10,8 +10,7 @@
 
 #include <cmath>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /** Check if two vectors are equal, given an epsilon.
  * @tparam T Base type, typically float or double.
@@ -33,7 +32,6 @@ bool EpsilonEqual(const std::vector<T>& left, const std::vector<T>& right,
   return true;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

@@ -13,8 +13,7 @@
 
 #include <cmath>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 PointSource::PointSource(const Direction &position)
     : itsDirection(position),
@@ -108,5 +107,4 @@ bool PointSource::hasSpectralTerms() const { return !itsSpectralTerms.empty(); }
 
 bool PointSource::hasRotationMeasure() const { return itsHasRotationMeasure; }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

@@ -35,8 +35,7 @@
 #include "ResultStep.h"
 #include "UVWFlagger.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief This class is a Step class to calibrate (direction independent)
 /// gains.
@@ -203,7 +202,6 @@ class GainCal final : public Step {
   common::NSTimer itsTimerFill;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

@@ -10,8 +10,8 @@
 
 #include "TypeNames.h"
 
-namespace dp3 {
-namespace common {
+
+namespace dp3::common {
   
 template<typename T>
 const std::string& typeName (T const* const*)
@@ -21,6 +21,6 @@ const std::string& typeName (T const* const*)
 }
 
 }
-}
+
 
 #endif

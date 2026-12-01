@@ -13,8 +13,7 @@
 
 using aocommon::Logger;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 double AvailableMemory(const double memory, const double memory_percentage,
                        const bool clip) {
@@ -53,5 +52,4 @@ double AvailableMemory(const double memory, const double memory_percentage,
   return memory_avail;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

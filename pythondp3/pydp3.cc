@@ -23,8 +23,7 @@ using dp3::steps::Step;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 void WrapDpBuffer(py::module &m);   // Defined in PyDpBuffer.cc
 void WrapDpInfo(py::module &m);     // Defined in pydpinfo.cc
@@ -190,5 +189,4 @@ PYBIND11_MODULE(pydp3, m) {
            "Get the fields provided by the current step");
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

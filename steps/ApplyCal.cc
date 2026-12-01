@@ -39,8 +39,7 @@ inline void CheckBuffer(const DPBuffer& buffer, std::size_t baseline,
 
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 ApplyCal::ApplyCal(const common::ParameterSet& parset,
                    const std::string& prefix, bool substep,
@@ -262,5 +261,4 @@ void ApplyCal::ApplyWeights(const aocommon::MC2x2F& gain_a,
   weight[3] = 1. / weight[3];
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

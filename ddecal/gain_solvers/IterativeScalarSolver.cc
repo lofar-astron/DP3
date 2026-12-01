@@ -14,8 +14,7 @@
 using aocommon::MC2x2;
 using aocommon::MC2x2F;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 inline std::complex<float> HermTranspose(std::complex<float> value) {
   return std::conj(value);
@@ -232,5 +231,4 @@ template class IterativeScalarSolver<std::complex<float>>;
 template class IterativeScalarSolver<aocommon::MC2x2F>;
 template class IterativeScalarSolver<aocommon::MC2x2FDiag>;
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

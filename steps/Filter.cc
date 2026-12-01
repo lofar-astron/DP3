@@ -33,8 +33,7 @@ using casacore::Record;
 using casacore::RecordGram;
 using casacore::TableExprNode;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Filter::Filter(const common::ParameterSet& parset, const std::string& prefix)
     : itsName(prefix),
@@ -297,5 +296,4 @@ casacore::Vector<common::rownr_t> Filter::renumberSubTable(
   return selTab.rowNumbers();
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

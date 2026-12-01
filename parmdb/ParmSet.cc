@@ -6,8 +6,7 @@
 #include "ParmSet.h"
 #include "ParmDB.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmSet::ParmSet() {}
 
@@ -115,5 +114,4 @@ void ParmSet::rescale(ParmValueSet& pset, const Box& newDomain) const {
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

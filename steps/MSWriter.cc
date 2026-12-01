@@ -69,8 +69,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 namespace {
 
 /// Create an array column description and add to table with given
@@ -849,5 +848,4 @@ std::unique_ptr<DataManager> MakeStMan(const std::string& type_name,
   return st_man;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

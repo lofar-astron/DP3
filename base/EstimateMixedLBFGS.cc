@@ -23,8 +23,7 @@
 
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 namespace {
 struct LBFGSData {
@@ -482,5 +481,4 @@ bool estimate(std::size_t n_direction, std::size_t n_station,
   return retval == 0;
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

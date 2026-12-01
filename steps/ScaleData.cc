@@ -38,8 +38,7 @@ using dp3::common::operator<<;
 using casacore::IPosition;
 using casacore::Regex;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 ScaleData::ScaleData(const common::ParameterSet& parset,
                      const std::string& prefix, MsType inputType)
@@ -247,5 +246,4 @@ void ScaleData::fillSizeScaleFactors(unsigned int nNominal,
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

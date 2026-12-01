@@ -17,8 +17,7 @@
 #include <iostream>
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 // Compute a map that contains the index of the unknowns related to the
 // specified baseline in the list of all unknowns.
@@ -285,5 +284,4 @@ bool estimate(size_t nDirection, size_t nStation, size_t nBaseline,
   return converged;
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

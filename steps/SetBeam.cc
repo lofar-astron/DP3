@@ -15,8 +15,7 @@
 using dp3::base::DPInfo;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 SetBeam::SetBeam(const common::ParameterSet& parset, const std::string& prefix)
     : name_(prefix),
@@ -64,5 +63,4 @@ bool SetBeam::process(std::unique_ptr<dp3::base::DPBuffer> buffer) {
   return false;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

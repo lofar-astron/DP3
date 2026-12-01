@@ -46,8 +46,7 @@ using casacore::TiledColumnStMan;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 MSUpdater::MSUpdater(std::string msName, const common::ParameterSet& parset,
                      const std::string& prefix, bool writeHistory)
@@ -428,5 +427,4 @@ void MSUpdater::putData(const RefRows& row_nrs,
     }
   }
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

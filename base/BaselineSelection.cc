@@ -38,8 +38,7 @@ using dp3::common::operator<<;
 
 using aocommon::Logger;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 LogAntennaParseErrors::LogAntennaParseErrors()
     : old_handler_(MSAntennaParse::thisMSAErrorHandler) {
@@ -350,5 +349,4 @@ void BaselineSelection::handleLength(Matrix<bool>& selectBL,
   }
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

@@ -11,8 +11,7 @@
 #include <iomanip>
 #include <cmath>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 PrettyUnits::PrettyUnits(double value, const char *unit, unsigned precision) {
   static const char *prefixes = "yzafpnum kMGTPEZY";
@@ -30,5 +29,4 @@ PrettyUnits::PrettyUnits(double value, const char *unit, unsigned precision) {
   *static_cast<std::string *>(this) = stream.str() + ' ' + *prefix + unit;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

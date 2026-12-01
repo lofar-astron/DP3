@@ -10,8 +10,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 DummyStep::DummyStep([[maybe_unused]] const common::ParameterSet& parset,
                      const std::string& prefix)
@@ -47,5 +46,4 @@ bool DummyStep::process(std::unique_ptr<base::BdaBuffer> buffer) {
 
 void DummyStep::finish() { getNextStep()->finish(); }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

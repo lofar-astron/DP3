@@ -11,8 +11,7 @@ using dp3::base::DPBuffer;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 namespace {
 
@@ -329,5 +328,4 @@ void WrapDpBuffer(py::module& m) {
           "n_polarizations).\n");
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

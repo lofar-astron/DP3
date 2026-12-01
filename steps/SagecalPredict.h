@@ -25,8 +25,7 @@
 #include "ApplyCal.h"
 #include "ResultStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class SagecalPredict : public ModelDataStep {
   struct IOData {
@@ -257,7 +256,6 @@ class SagecalPredict : public ModelDataStep {
   std::vector<int> ignore_list_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // header guard

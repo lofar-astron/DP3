@@ -11,9 +11,7 @@
 
 #include "tPredict.h"
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 
 /// Creates a basic H5Parm file for testing H5ParmPredict.
 struct H5ParmFixture {
@@ -36,8 +34,6 @@ struct H5ParmFixture {
   const std::string kSoltabName = "foobar42";
 };
 
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test
 
 #endif

@@ -15,8 +15,7 @@ using dp3::base::DPInfo;
 
 using dp3::steps::Step;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 PyStep::PyStep() {}
 
@@ -125,5 +124,4 @@ std::shared_ptr<PyStep> PyStep::create_instance(
   return pystep;
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

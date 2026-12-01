@@ -23,8 +23,7 @@
 
 #include "Direction.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// @brief General info about DP3 data processing attributes like averaging
 
@@ -389,7 +388,6 @@ class DPInfo {
   std::shared_ptr<everybeam::Telescope> telescope_;
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif  // DP3_BASE_DPINFO_H_

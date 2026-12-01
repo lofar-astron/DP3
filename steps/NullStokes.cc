@@ -15,8 +15,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 void MakeStokesIZero(std::complex<float>* visibilities) {
   std::complex<float>& xx = visibilities[0];
@@ -105,5 +104,4 @@ void NullStokes::finish() {
   getNextStep()->finish();
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

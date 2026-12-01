@@ -9,8 +9,7 @@
 #include "Constraint.h"
 #include "KernelSmoother.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class SmoothnessConstraint final : public Constraint {
  public:
@@ -108,7 +107,6 @@ class SmoothnessConstraint final : public Constraint {
   bool kernel_truncation_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

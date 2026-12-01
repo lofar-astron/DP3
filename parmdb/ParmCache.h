@@ -14,8 +14,7 @@
 #include "ParmValue.h"
 #include "AxisMapping.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 class ParmDB;
 
@@ -95,7 +94,6 @@ class ParmCache {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

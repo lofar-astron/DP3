@@ -8,8 +8,7 @@
 #include "ParameterSet.h"
 #include "ParameterRecord.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 //-------------------------- creation and destroy ---------------------------
 //
@@ -67,5 +66,4 @@ std::ostream& operator<<(std::ostream& stream, const ParameterSet& set) {
   return stream;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

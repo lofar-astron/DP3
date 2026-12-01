@@ -19,8 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// @ingroup ParmDB
 /// @{
@@ -256,7 +255,6 @@ class ParmValueSet {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

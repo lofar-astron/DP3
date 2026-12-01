@@ -8,8 +8,7 @@
 
 #include "StringTools.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 // Forward declaration.
 class ParameterRecord;
@@ -127,7 +126,6 @@ class ParameterValue {
   std::string itsValue;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

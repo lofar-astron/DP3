@@ -26,8 +26,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 FlagTransfer::FlagTransfer(const common::ParameterSet& parset,
                            const std::string& prefix)
@@ -231,5 +230,4 @@ void FlagTransfer::updateInfo(const base::DPInfo& info_in) {
 
 void FlagTransfer::finish() { getNextStep()->finish(); }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

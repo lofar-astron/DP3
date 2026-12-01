@@ -20,8 +20,7 @@
 
 #include "sky_model/Patch.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step class to subtract A-team sources
 /// This class is a Step class to subtract the strong A-team sources.
@@ -210,7 +209,6 @@ class Demixer : public Step {
   common::NSTimer itsTimerDump;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

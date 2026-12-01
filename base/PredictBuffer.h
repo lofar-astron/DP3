@@ -13,8 +13,7 @@
 #include <EveryBeam/station.h>
 #include <EveryBeam/telescope/telescope.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 class PredictBuffer {
  public:
@@ -55,7 +54,6 @@ class PredictBuffer {
   bool full_beam_ = false;
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

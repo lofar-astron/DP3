@@ -24,9 +24,7 @@ using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 using schaapcommon::reordering::FileWriter;
 
-namespace dp3 {
-
-namespace steps {
+namespace dp3::steps {
 
 WSCleanWriter::WSCleanWriter(const common::ParameterSet& parset,
                              const std::string& prefix)
@@ -215,5 +213,4 @@ void WSCleanWriter::showTimings(std::ostream& os, double duration) const {
   os << " Writing\n";
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

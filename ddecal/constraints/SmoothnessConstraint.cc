@@ -5,8 +5,7 @@
 
 #include <schaapcommon/threading/staticfor.h>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 SmoothnessConstraint::SmoothnessConstraint(double bandwidth_hz,
                                            double bandwidth_ref_frequency_hz,
@@ -96,5 +95,4 @@ void SmoothnessConstraint::Apply(SolutionSpan& solutions, double time) {
       });
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

@@ -7,8 +7,7 @@
 
 #include "base/BdaBuffer.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 BdaBuffer::Row::Row(double _time, double _interval, double _exposure,
                     common::rownr_t _row_nr, std::size_t _baseline_nr,
@@ -219,5 +218,4 @@ bool BdaBuffer::IsMetadataEqual(const BdaBuffer& other) const {
   }
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

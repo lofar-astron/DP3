@@ -19,8 +19,7 @@
 #include "ModelComponentVisitor.h"
 #include "Direction.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /**
  * Compute LMN coordinates of \p direction relative to \p reference.
@@ -211,7 +210,6 @@ class Simulator : public ModelComponentVisitor {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

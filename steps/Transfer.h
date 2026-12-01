@@ -16,8 +16,7 @@
 #include "Step.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step class to transfer visbility data and flags from a lower to a
 /// MS with higher time/freq resolution
@@ -116,7 +115,6 @@ class Transfer final : public Step {
   std::shared_ptr<ResultStep> result_step_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

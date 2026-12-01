@@ -3,8 +3,7 @@
 
 #include "MockInput.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 MockInput::MockInput() {}
 MockInput::~MockInput() {}
@@ -22,5 +21,4 @@ void MockInput::show(std::ostream&) const {
   BOOST_ERROR("Unexpected show() call");
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

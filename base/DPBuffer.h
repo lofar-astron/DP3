@@ -22,8 +22,7 @@
 #include "common/Fields.h"
 #include "common/Types.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// @brief Buffer holding the data of a timeslot/band
 
@@ -310,7 +309,6 @@ class DPBuffer {
   SolutionType solution_;
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif  // DP3_BASE_DPBUFFER_H_

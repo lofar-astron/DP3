@@ -20,8 +20,7 @@
 
 #include <vector>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// Estimate Jones matrices for several directions simultaneously. A separate
 /// data stream is used for each direction. The mixing coefficients quantify the
@@ -94,7 +93,6 @@ bool estimate(std::size_t n_direction, std::size_t n_station,
 void makeIndex(std::size_t n_direction, std::size_t n_station,
                const Baseline& baseline, unsigned int* index);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

@@ -58,8 +58,7 @@ using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 PreFlagger::PreFlagger(const common::ParameterSet& parset,
                        const std::string& prefix)
@@ -1143,5 +1142,4 @@ double PreFlagger::PSet::getFreqHz(double value, const casacore::String& unit) {
   return q.getValue("Hz");
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

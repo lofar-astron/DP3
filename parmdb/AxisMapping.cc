@@ -5,8 +5,7 @@
 
 #include "AxisMapping.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 // Map one axis onto another.
 AxisMapping::AxisMapping(const Axis& from, const Axis& to) {
@@ -66,5 +65,4 @@ unsigned int GridMapping::findcellId(AxisMappingCache& cache,
   return dest.getCellId(findLocation(cache, cellId, src, dest));
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

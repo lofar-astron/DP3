@@ -21,8 +21,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::common::Fields;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Step::Step() {
   if (!threading_is_initialized_) {
@@ -93,5 +92,4 @@ void Step::StepProcessingEnd() {
 #endif
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

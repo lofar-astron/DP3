@@ -11,8 +11,7 @@
 
 #include <casacore/casa/version.h>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 #if CASACORE_MAJOR_VERSION < 3 || \
     (CASACORE_MAJOR_VERSION == 3 && CASACORE_MINOR_VERSION < 4)
@@ -21,7 +20,6 @@ typedef unsigned int rownr_t;
 typedef casacore::rownr_t rownr_t;
 #endif
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif  // DP3_COMMON_TYPES_H_

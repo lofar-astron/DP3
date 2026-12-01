@@ -13,8 +13,7 @@
 
 #include <boost/algorithm/string/case_conv.hpp>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 enum class SiscoMode { Full, Diagonal, StokesI };
 
@@ -166,6 +165,6 @@ inline std::string GetCompressionString(const StManParsetKeys& st_man_keys) {
   return str.str();
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
+
 #endif

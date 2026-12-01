@@ -23,8 +23,7 @@ bool IsFinite(std::complex<float> c) {
 }
 }  // namespace
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 void BdaSolverBuffer::AppendAndWeight(
     std::unique_ptr<BdaBuffer> unweighted_buffer,
@@ -269,5 +268,4 @@ void BdaSolverBuffer::ApplySolutions(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

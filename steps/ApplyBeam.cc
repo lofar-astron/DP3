@@ -91,8 +91,7 @@ void ApplyBeamToData(const DPInfo& info, const size_t n_stations, T* data0,
 
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 size_t ComputeBeam(const base::DPInfo& info,
                    const everybeam::TimeCache& time_cache,
@@ -537,5 +536,4 @@ void ApplyArrayFactorAndAdd(
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

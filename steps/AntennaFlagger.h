@@ -13,8 +13,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 class AntennaFlagger final : public Step {
  public:
   explicit AntennaFlagger(const common::ParameterSet& parset,
@@ -51,7 +50,6 @@ class AntennaFlagger final : public Step {
   common::NSTimer flagging_timer_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // DP3_ANTENNAFLAGGERSTEP_H

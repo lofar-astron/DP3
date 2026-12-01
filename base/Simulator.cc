@@ -20,8 +20,7 @@
 
 #include "common/StreamUtil.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 namespace {
 
@@ -550,5 +549,4 @@ inline void spectrum(const PointSource& component, size_t nChannel,
 
 }  // Unnamed namespace.
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

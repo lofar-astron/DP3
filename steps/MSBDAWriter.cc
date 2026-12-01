@@ -53,8 +53,7 @@ const std::string kBDATimeAxisVersion = "1.0";
 /// @}
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 MSBDAWriter::MSBDAWriter(const std::string& out_name,
                          const common::ParameterSet& parset,
@@ -454,5 +453,4 @@ void MSBDAWriter::OverwriteSubTables(int bda_set_id) {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

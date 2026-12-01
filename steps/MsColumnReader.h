@@ -18,8 +18,7 @@
 
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class MsColumnReader final : public ModelDataStep {
  public:
@@ -61,7 +60,6 @@ class MsColumnReader final : public ModelDataStep {
   MsType input_ms_type_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // header guard

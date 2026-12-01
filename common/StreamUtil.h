@@ -13,8 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \brief Useful stream manipulation methods.
 
@@ -128,7 +127,6 @@ inline std::ostream& operator<<(std::ostream& os, const std::map<T, U>& m) {
   return os;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

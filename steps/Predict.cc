@@ -20,8 +20,7 @@
 using dp3::base::BdaBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /**
  * Internal Step class which clears the meta data changed flag if that flag is
@@ -198,5 +197,4 @@ bool Predict::process(std::unique_ptr<BdaBuffer> bda_buffer) {
 
 void Predict::finish() { getNextStep()->finish(); }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

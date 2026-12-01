@@ -15,8 +15,7 @@
 
 #include <aocommon/lane.h>
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class Interpolate : public Step {
  public:
@@ -79,7 +78,6 @@ class Interpolate : public Step {
   std::vector<float> kernel_lookup_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

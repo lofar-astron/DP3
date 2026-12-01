@@ -19,8 +19,7 @@
 #include "common/Fields.h"
 #include "common/Types.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 class BdaBuffer {
  public:
@@ -240,7 +239,6 @@ class BdaBuffer {
   std::size_t remaining_capacity_;  ///< Remaining capacity (number of items)
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif  // DP3_BASE_BDABUFFER_H_

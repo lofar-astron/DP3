@@ -18,8 +18,7 @@
 
 using dp3::base::CalType;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 namespace {
 std::string CreateParsetString(const dp3::common::ParameterSet& parset) {
@@ -567,5 +566,4 @@ std::vector<std::pair<std::string, std::string>> Settings::GetReusedDirections(
   return reused_direction_names;
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

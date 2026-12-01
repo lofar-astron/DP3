@@ -14,8 +14,7 @@ using dp3::common::ParameterValue;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 PYBIND11_MODULE(parameterset, m) {
   m.doc() = "pybind11 example plugin";  // optional module docstring
@@ -77,5 +76,4 @@ PYBIND11_MODULE(parameterset, m) {
       });
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

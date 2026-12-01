@@ -9,8 +9,7 @@
 #include <vector>
 #include <utility>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /**
  * Class that can cluster a source list into groups of sources
@@ -34,7 +33,6 @@ class ProximityClustering {
   const std::vector<Coordinate> &coordinates_;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

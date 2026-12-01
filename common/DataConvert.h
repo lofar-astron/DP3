@@ -24,8 +24,7 @@
 #define LFDC_TMPL_FP
 #endif
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \ingroup Common
 /// \brief Global functions to convert data values
@@ -372,8 +371,7 @@ inline void byteSwap64(void* inout) {
   ((char*)(inout))[7] = v0;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #undef LFDC_TMPL_FP
 #undef LFDC_TMPL_INT

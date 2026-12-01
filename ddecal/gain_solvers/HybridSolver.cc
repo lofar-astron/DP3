@@ -7,8 +7,7 @@
 
 #include <aocommon/logger.h>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 void HybridSolver::AddSolver(std::unique_ptr<SolverBase> solver) {
   if (!solvers_.empty() && (solver->NSolutionPolarizations() !=
@@ -60,5 +59,4 @@ bool HybridSolver::RunSolver(SolverBase& solver, size_t& available_iterations,
   return is_converged;
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

@@ -7,8 +7,7 @@
 
 #include <string>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// @brief Visual indication of a tasks progress.
 
@@ -102,7 +101,6 @@ class ProgressMeter {
   ProgressMeter& operator=(const ProgressMeter&);
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif
