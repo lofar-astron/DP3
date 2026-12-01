@@ -12,8 +12,7 @@
 
 #include <casacore/ms/MeasurementSets/MeasurementSet.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 namespace DP3MS {  // Avoid name conflict with casacore::MS.
 
 /// BDA_TIME_AXIS table.
@@ -52,7 +51,6 @@ extern const std::string kObservationTable;
  */
 std::string ReadAntennaSet(const casacore::MeasurementSet& ms);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

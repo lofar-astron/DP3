@@ -61,8 +61,7 @@ using dp3::ddecal::LLSSolver;
 using dp3::ddecal::LLSSolverType;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 DDECal::DDECal(const common::ParameterSet& parset, const std::string& prefix)
     : settings_(parset, prefix),
@@ -1349,5 +1348,4 @@ void DDECal::SumModels(size_t buffer_index) {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

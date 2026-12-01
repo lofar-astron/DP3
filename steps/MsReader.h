@@ -19,8 +19,7 @@
 #include "base/UVWCalculator.h"
 #include "base/FlagCounter.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 /// @brief DP3 step reading from an MS
 
 /// This class is an InputStep step reading the data from a MeasurementSet.
@@ -253,7 +252,6 @@ class MsReader : public InputStep {
   common::NSTimer timer_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

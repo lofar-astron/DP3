@@ -70,8 +70,7 @@ aocommon::xt::Span<T, D> CreateSpanFromCasacore(
 }
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 GainCal::GainCal(const common::ParameterSet& parset, const std::string& prefix)
     : itsName(prefix),
@@ -1356,5 +1355,4 @@ void GainCal::finish() {
   getNextStep()->finish();
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

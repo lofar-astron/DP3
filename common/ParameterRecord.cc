@@ -7,8 +7,7 @@
 
 #include <ostream>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 std::ostream& operator<<(std::ostream& os, const ParameterRecord& record) {
   bool first = true;
@@ -25,5 +24,4 @@ std::ostream& operator<<(std::ostream& os, const ParameterRecord& record) {
   return os;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

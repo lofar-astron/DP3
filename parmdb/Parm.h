@@ -15,8 +15,7 @@
 
 #include <casacore/casa/Arrays/Array.h>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 class ParmCache;
 class ParmValue;
@@ -161,7 +160,6 @@ class Parm {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

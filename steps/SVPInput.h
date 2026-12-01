@@ -22,8 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class SVPInput : public InputStep {
   class MetaData {
@@ -119,7 +118,6 @@ class SVPInput : public InputStep {
   int ReceiveBytes(char* message, const int message_size);
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif /* DP3_STEPS_SVPINPUT_H_ */

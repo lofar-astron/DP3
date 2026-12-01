@@ -9,8 +9,7 @@
 
 #include "constraints/ConstraintResult.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * @brief Class for resampling the solution into a square multi-dimensional
@@ -73,7 +72,6 @@ class SolutionResampler {
   size_t n_substeps_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

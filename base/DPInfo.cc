@@ -26,8 +26,7 @@ using casacore::MDirection;
 using casacore::MPosition;
 using casacore::MS;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 DPInfo::DPInfo(unsigned int n_correlations, unsigned int original_n_channels,
                std::string antenna_set)
@@ -510,5 +509,4 @@ base::Direction DPInfo::phaseCenterDirection() const {
   return {angles.getBaseValue()[0], angles.getBaseValue()[1]};
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

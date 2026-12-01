@@ -7,8 +7,7 @@
 #include "ParmDB.h"
 #include "ParmSet.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmDBLocker::ParmDBLocker(const ParmSet& parmSet, bool lockForWrite)
     : itsDBs(parmSet.getDBs()) {
@@ -28,5 +27,4 @@ ParmDBLocker::~ParmDBLocker() {
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

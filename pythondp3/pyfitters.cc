@@ -18,8 +18,7 @@ using dp3::ddecal::TecConstraint;
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 namespace {
 // pybind11 cannot convert string arguments to enums.
@@ -218,5 +217,4 @@ Parameters:
 Returns: None. The actual return is written in-place to the gains argument.)");
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

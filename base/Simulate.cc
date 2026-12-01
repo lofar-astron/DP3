@@ -20,8 +20,7 @@ using casacore::Vector;
 
 using dp3::steps::PhaseShift;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 std::vector<int> SetupUvwSplitting(unsigned int nant,
                                    const std::vector<int>& ant1,
@@ -255,5 +254,4 @@ void rotateUVW(const Direction& from, const Direction& to, size_t nUVW,
   }  // Stations.
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

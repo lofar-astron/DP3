@@ -7,8 +7,7 @@
 #include "common/ParameterSet.h"
 #include "steps/InputStep.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 void ShowUsage();
 
@@ -78,7 +77,6 @@ size_t GetNThreads();
 /// each library / application has its own aocommon Threadpool object.
 void SetNThreads(size_t n_threads);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif  // DP3_BASE_DP3_H_

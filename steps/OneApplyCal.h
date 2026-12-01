@@ -24,8 +24,7 @@
 #include "parmdb/ParmSet.h"
 #include "parmdb/Parm.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 /// @brief DP3 step class to apply a calibration correction to the data
 
 /// This class is a Step class applying calibration parameters to the data.
@@ -161,7 +160,6 @@ class OneApplyCal : public Step {
   static std::mutex theirHDF5Mutex;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

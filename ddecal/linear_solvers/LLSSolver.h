@@ -9,8 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * Linear least-squares solver to use.
@@ -46,7 +45,6 @@ class LLSSolver {
   int nrhs_;  // number of columns in vector b
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

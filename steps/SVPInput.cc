@@ -29,8 +29,7 @@ namespace {
 const std::string kUnknownObserver = "Unknown";
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 SVPInput::SVPInput([[maybe_unused]] const common::ParameterSet& parset,
                    const std::string& prefix)
     : name_(prefix),
@@ -596,5 +595,4 @@ int SVPInput::ReceiveBytes(char* message, const int message_size) {
   return rc;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

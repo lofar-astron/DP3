@@ -10,8 +10,7 @@
 using namespace casacore;
 using namespace std;
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmValue::ParmValue(double value) : itsErrors(nullptr), itsRowId(-1) {
   setScalar(value);
@@ -404,5 +403,4 @@ ParmValue::ShPtr ParmValueSet::copyParmCoeff(const ParmValue::ShPtr& pval) {
   return newpval;
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

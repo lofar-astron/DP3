@@ -13,8 +13,7 @@
 
 #include <casacore/casa/Arrays/Array.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 template <typename T>
 cursor<T> casa_cursor(casacore::Array<T> &array) {
@@ -26,7 +25,6 @@ const_cursor<T> casa_const_cursor(const casacore::Array<T> &array) {
   return const_cursor<T>(array.data(), array.ndim(), array.steps().storage());
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

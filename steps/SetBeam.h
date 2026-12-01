@@ -17,8 +17,7 @@
 
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DPPP step class to set the beam keywords in a ms
 class SetBeam final : public Step {
@@ -48,7 +47,6 @@ class SetBeam final : public Step {
   everybeam::BeamMode mode_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

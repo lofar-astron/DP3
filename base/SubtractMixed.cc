@@ -8,8 +8,7 @@
 
 #include "SubtractMixed.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 void subtract(size_t nBaseline, size_t nChannel,
               const_cursor<Baseline> baselines,
@@ -73,5 +72,4 @@ void subtract(size_t nBaseline, size_t nChannel,
   }  // Baselines.
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

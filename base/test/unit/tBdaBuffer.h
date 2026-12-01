@@ -9,9 +9,7 @@
 
 #include "base/BdaBuffer.h"
 
-namespace dp3 {
-namespace base {
-namespace test {
+namespace dp3::base::test {
 
 /**
  * Verify that two BDA rows have equal metadata.
@@ -28,6 +26,4 @@ void CheckBDARowMetaData(const BdaBuffer::Row& left,
  */
 void CheckBDARowMetaData(const BdaBuffer& left, const BdaBuffer& right);
 
-}  // namespace test
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base::test

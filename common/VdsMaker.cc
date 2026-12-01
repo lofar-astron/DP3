@@ -45,8 +45,7 @@ using namespace dp3;
 using namespace casacore;
 using namespace std;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 void VdsMaker::getFreqInfo(MS& ms, vector<int>& nrchan,
                            vector<Vector<double>>& startFreq,
@@ -393,5 +392,4 @@ void VdsMaker::combine(const std::string& gdsName,
   gdesc.write(ostr);
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

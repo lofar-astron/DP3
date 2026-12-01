@@ -8,8 +8,7 @@
 
 #include "PointSource.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Gaussian source model component.
 
@@ -60,7 +59,6 @@ class GaussianSource : public PointSource {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

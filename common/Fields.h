@@ -7,8 +7,7 @@
 #include <bitset>
 #include <iosfwd>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /**
  * Specifies which data types a Step uses.
@@ -127,7 +126,6 @@ class Fields {
   std::bitset<static_cast<int>(Single::kCount)> value_;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif  // DP3_COMMON_FIELDS_H_

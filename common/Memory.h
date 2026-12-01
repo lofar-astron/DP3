@@ -8,8 +8,7 @@
 #ifndef DP3_MEMORY_H
 #define DP3_MEMORY_H
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /**
  * Determines the available memory that can be used by the program.
@@ -37,7 +36,6 @@ double AvailableMemory(const double memory = 0,
                        const double memory_percentage = 0,
                        const bool clip = true);
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

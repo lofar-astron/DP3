@@ -6,8 +6,7 @@
 
 #include <EveryBeam/aterms/parsetprovider.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /**
  * @brief Parses the parameter settings (parset) related to the
@@ -60,6 +59,6 @@ class ParsetATerms : public everybeam::aterms::ParsetProvider {
   const common::ParameterSet& parset_;
   const std::string& prefix_;
 };
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
+
 #endif

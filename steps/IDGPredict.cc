@@ -42,8 +42,7 @@ using dp3::base::FlagCounter;
 
 using dp3::common::ParameterSet;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 IDGPredict::IDGPredict(const ParameterSet& parset, const std::string& prefix)
     : IDGPredict(parset, prefix,
@@ -708,5 +707,4 @@ void IDGPredict::showTimings(std::ostream&, double) const { notCompiled(); }
 
 #endif  // HAVE_IDG
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

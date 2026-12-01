@@ -62,8 +62,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 using dp3::common::operator<<;
 
@@ -1291,5 +1290,4 @@ std::string toString(double value) {
 }
 }  // end unnamed namespace
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

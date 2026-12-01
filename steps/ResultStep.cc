@@ -5,12 +5,10 @@
 
 #include "NullStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 ResultStep::ResultStep() : buffer_() {
   setNextStep(std::make_shared<NullStep>());
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

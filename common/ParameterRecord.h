@@ -8,8 +8,7 @@
 
 #include "ParameterSet.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \brief A record of parameter values.
 /// The only difference with a ParameterSet is the output operator.
@@ -19,7 +18,6 @@ class ParameterRecord : public ParameterSet {
   friend std::ostream& operator<<(std::ostream& os, const ParameterRecord&);
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

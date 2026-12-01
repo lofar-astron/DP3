@@ -9,8 +9,7 @@
 
 #include "ThrowStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class MockStep : public test::ThrowStep {
  public:
@@ -65,7 +64,6 @@ class MockStep : public test::ThrowStep {
   std::size_t finish_count_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

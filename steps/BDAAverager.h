@@ -14,14 +14,11 @@
 #include <vector>
 #include <queue>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 class ParameterSet;
 }
-}  // namespace dp3
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class BdaAverager : public Step {
  public:
@@ -163,7 +160,6 @@ class BdaAverager : public Step {
   common::rownr_t row_counter_ = 0;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // DP3_STEPS_BDAAVERAGER_H_

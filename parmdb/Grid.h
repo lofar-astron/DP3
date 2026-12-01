@@ -15,8 +15,7 @@
 
 #include <memory>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// Forward declaration.
 class Grid;
@@ -248,7 +247,6 @@ class CellIterator {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

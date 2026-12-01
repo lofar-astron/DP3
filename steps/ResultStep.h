@@ -6,8 +6,7 @@
 
 #include "steps/Step.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief This class defines a step in the DP3 pipeline that keeps the result
 /// to make it possible to get the result of another step.
@@ -52,7 +51,6 @@ class ResultStep : public Step {
   std::unique_ptr<base::DPBuffer> buffer_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

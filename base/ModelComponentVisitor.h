@@ -7,8 +7,7 @@
 #ifndef DPPP_MODELCOMPONENTVISITOR_H
 #define DPPP_MODELCOMPONENTVISITOR_H
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 class PointSource;
 class GaussianSource;
@@ -27,7 +26,6 @@ class ModelComponentVisitor {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

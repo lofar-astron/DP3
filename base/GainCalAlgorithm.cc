@@ -18,8 +18,7 @@ using aocommon::Logger;
 using casacore::IPosition;
 using casacore::Vector;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 GainCalAlgorithm::GainCalAlgorithm(unsigned int solInt, unsigned int nChan,
                                    Mode mode, bool scalar, double tolerance,
@@ -545,5 +544,4 @@ GainCalAlgorithm::Status GainCalAlgorithm::relax(unsigned int iter) {
   }
   return NOTCONVERGED;
 }
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

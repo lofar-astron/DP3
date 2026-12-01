@@ -20,8 +20,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 /// @brief DP3 step class to add stations as a superstation
 
 /// This class is a Step class summing stations to a superstation.
@@ -110,7 +109,6 @@ class StationAdder : public Step {
   common::NSTimer itsTimer;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

@@ -8,8 +8,7 @@
 #include "GaussianSource.h"
 #include "ModelComponentVisitor.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 GaussianSource::GaussianSource(const Direction &direction)
     : PointSource(direction),
@@ -36,5 +35,4 @@ void GaussianSource::accept(ModelComponentVisitor &visitor) const {
   visitor.visit(*this);
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

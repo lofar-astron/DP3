@@ -50,8 +50,7 @@ using schaapcommon::h5parm::H5Parm;
 using schaapcommon::h5parm::JonesParameters;
 using schaapcommon::h5parm::SolTab;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 SagecalPredict::SagecalPredict(const common::ParameterSet& parset,
                                const std::string& prefix, MsType input_type)
@@ -1283,5 +1282,4 @@ void SagecalPredict::ReadAuxData(const DPInfo& _info) {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

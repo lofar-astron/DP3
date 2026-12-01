@@ -12,8 +12,7 @@
 #include <iosfwd>
 #include <string>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \ingroup Common
 /// \brief Implements a KV pair as a pair<string, string>.
@@ -73,7 +72,6 @@ class KVpair : public std::pair<std::string, std::string> {
 
 std::ostream& operator<<(std::ostream& os, const KVpair& kv);
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

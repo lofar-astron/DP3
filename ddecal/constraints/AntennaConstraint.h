@@ -13,8 +13,7 @@
 #include <xtensor/views/xmasked_view.hpp>
 #include <xtensor/views/xview.hpp>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * @brief This constraint averages the solutions of several groups of antennas,
@@ -79,7 +78,6 @@ class AntennaConstraint final : public Constraint {
   std::vector<std::set<size_t>> antenna_sets_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

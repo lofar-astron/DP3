@@ -15,8 +15,7 @@
 
 using namespace casacore;
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 UVWCalculator::UVWCalculator(const MDirection& phaseDir,
                              const MPosition& arrayPos,
@@ -97,5 +96,4 @@ std::array<double, 3> UVWCalculator::getUVW(unsigned int ant1,
           itsAntUvw[ant2][2] - itsAntUvw[ant1][2]};
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

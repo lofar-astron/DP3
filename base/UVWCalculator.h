@@ -20,8 +20,7 @@
 #include <casacore/measures/Measures/MCBaseline.h>
 #include <casacore/casa/Arrays/Vector.h>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// @brief Class to calculate UVW coordinates
 
@@ -56,7 +55,6 @@ class UVWCalculator {
   double itsLastTime;
 };
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

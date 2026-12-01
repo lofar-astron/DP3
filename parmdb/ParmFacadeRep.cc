@@ -5,10 +5,8 @@
 
 #include "ParmFacadeRep.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmFacadeRep::~ParmFacadeRep() {}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

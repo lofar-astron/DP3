@@ -24,8 +24,7 @@ using dp3::base::BdaBuffer;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 BdaExpander::BdaExpander(const std::string& prefix)
     : timer_("BDA Expander"), step_name_(prefix) {}
@@ -262,5 +261,4 @@ BdaExpander::RegularBufferElement::RegularBufferElement(size_t n_baselines,
   regular_buffer->GetFlags().fill(false);
   regular_buffer->GetUvw().fill(0.0);
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

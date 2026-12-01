@@ -15,8 +15,7 @@
 
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 ScalarSolver::SolveResult ScalarSolver::Solve(
     const FullSolveData& data, std::vector<std::vector<DComplex>>& solutions,
@@ -198,5 +197,4 @@ void ScalarSolver::InitializeModelMatrix(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

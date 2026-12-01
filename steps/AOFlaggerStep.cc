@@ -32,8 +32,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 AOFlaggerStep::AOFlaggerStep(const common::ParameterSet& parset,
                              const std::string& prefix)
@@ -444,5 +443,4 @@ void AOFlaggerStep::addStats(aoflagger::QualityStatistics& qStats,
                            getInfoOut().getAnt2()[bl]);
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

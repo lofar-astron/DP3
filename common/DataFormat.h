@@ -8,8 +8,7 @@
 
 // Never #include <config.h> or #include <lofar_config.h> in a header file!
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \brief This file defines an enum for the possible machine data formats.
 
@@ -35,7 +34,6 @@ inline DataFormat dataFormat()
 }
 #endif
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

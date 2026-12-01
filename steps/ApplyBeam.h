@@ -26,8 +26,7 @@
 
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// Computes full 2x2 Jones beam matrices using EveryBeam.
 size_t ComputeBeam(const base::DPInfo& info,
@@ -173,7 +172,6 @@ class ApplyBeam final : public Step {
   common::NSTimer itsTimer;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

@@ -5,8 +5,7 @@
 
 #include "ParmDBMeta.h"
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 using dp3::blob::BlobIStream;
 
@@ -25,5 +24,4 @@ void ParmDBMeta::setSQLMeta(const std::string& dbName,
   itsHostName = hostName;
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

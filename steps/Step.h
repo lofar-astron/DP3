@@ -21,8 +21,7 @@
 
 #include "common/Fields.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief Abstract base class for a DP3 step
 
@@ -185,7 +184,6 @@ class ModelDataStep : public Step {
   virtual base::Direction GetFirstDirection() const = 0;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // DP3_STEPS_STEP_H_

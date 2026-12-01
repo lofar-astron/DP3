@@ -10,8 +10,7 @@
 #include <cassert>
 #include <vector>
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /**
  * Defines a result step for BDA buffers.
@@ -56,7 +55,6 @@ class BDAResultStep : public Step {
   std::vector<std::unique_ptr<base::BdaBuffer>> buffers_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

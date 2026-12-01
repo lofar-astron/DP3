@@ -14,8 +14,7 @@
 
 #include <map>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 class ParmDB;
 class ParmValueSet;
@@ -125,7 +124,6 @@ class ParmSet {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

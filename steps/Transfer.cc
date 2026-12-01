@@ -23,8 +23,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Transfer::Transfer(const common::ParameterSet& parset,
                    const std::string& prefix)
@@ -310,5 +309,4 @@ void Transfer::updateInfo(const base::DPInfo& info_in) {
 
 void Transfer::finish() { getNextStep()->finish(); }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

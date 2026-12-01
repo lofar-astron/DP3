@@ -14,8 +14,7 @@
 
 #include <map>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// @ingroup ParmDB
 /// @brief Map the cells of one axis to another
@@ -166,7 +165,6 @@ class GridMapping {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

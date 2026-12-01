@@ -7,8 +7,7 @@
 
 #include "NullStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 MultiResultStep::MultiResultStep(unsigned int size) : buffers_(size), size_(0) {
   setNextStep(std::make_shared<NullStep>());
@@ -31,5 +30,4 @@ bool MultiResultStep::process(std::unique_ptr<base::DPBuffer> buffer) {
   return true;
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

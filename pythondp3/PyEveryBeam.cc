@@ -20,8 +20,7 @@
 
 namespace py = pybind11;
 
-namespace dp3 {
-namespace pythondp3 {
+namespace dp3::pythondp3 {
 
 void WrapEveryBeam(py::module& m) {
   py::module everybeam_module =
@@ -166,5 +165,4 @@ void WrapEveryBeam(py::module& m) {
       py::arg("mwa_delay_factors") = std::vector<int>());
 }
 
-}  // namespace pythondp3
-}  // namespace dp3
+}  // namespace dp3::pythondp3

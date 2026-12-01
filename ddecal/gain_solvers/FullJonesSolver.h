@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class FullJonesSolver final : public SolverBase {
  public:
@@ -37,7 +36,6 @@ class FullJonesSolver final : public SolverBase {
       std::vector<Matrix>& g_times_cs, std::vector<Matrix>& vs) const;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_BDA_FULL_JONES_SOLVER_H

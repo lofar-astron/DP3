@@ -13,8 +13,7 @@
 #include <memory>
 #include <vector>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 class ParmSet;
 class ParmDB;
@@ -55,7 +54,6 @@ class ParmDBLocker {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

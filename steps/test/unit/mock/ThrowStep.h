@@ -6,9 +6,7 @@
 
 #include "steps/Step.h"
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 /**
  * Common Step class for use in tests.
  * All methods raise "Unexpected call" errors when called.
@@ -24,8 +22,6 @@ class ThrowStep : public Step {
   void show(std::ostream&) const override;
   std::string_view getStepName() const override { return "TestStep"; }
 };
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test
 
 #endif

@@ -8,8 +8,7 @@
 
 #include <vector>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * @brief This class constrains the phases of the solution to be zero, but
@@ -22,7 +21,6 @@ class AmplitudeOnlyConstraint final : public Constraint {
   }
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

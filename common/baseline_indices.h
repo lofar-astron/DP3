@@ -12,8 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /*
  * Baselines are typically ordered in either column-major (e.g. for LOFAR), or
@@ -129,7 +128,6 @@ inline std::vector<size_t> ComputeBaselineList(size_t antenna,
   return indices;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif  // DP3_COMMON_BASELINE_INDICES_H_

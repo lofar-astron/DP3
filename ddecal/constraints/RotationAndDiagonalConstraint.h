@@ -12,8 +12,7 @@
 #include <optional>
 #include <ostream>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class RotationAndDiagonalConstraint final : public Constraint {
  public:
@@ -98,7 +97,6 @@ inline void StoreDiagonal(ConstraintResult* results,
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

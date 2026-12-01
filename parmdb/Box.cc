@@ -11,8 +11,7 @@
 
 using aocommon::Logger;
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 Box::Box(double x1, double x2, double y1, double y2, bool asStartEnd) {
   if (!asStartEnd) {
@@ -79,5 +78,4 @@ void Box::print() const {
                << itsEnd.first << "\t" << itsEnd.second << '\n';
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

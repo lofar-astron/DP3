@@ -40,8 +40,7 @@ bool Limit(std::complex<double>& value, double mean_abs, double max_ratio) {
 
 }  // namespace
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 RotationAndDiagonalConstraint::RotationAndDiagonalConstraint(
     CalType diagonal_solution_type)
@@ -353,5 +352,4 @@ void RotationAndDiagonalConstraint::Apply(SolutionSpan& solutions,
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

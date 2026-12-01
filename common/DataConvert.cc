@@ -6,8 +6,7 @@
 // Always #include <lofar_config.h> first!
 #include "DataConvert.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 void byteSwap16(void* val, unsigned int nrval) {
   char* v = (char*)val;
@@ -141,5 +140,4 @@ unsigned int bitToBool(void* to, const void* from, unsigned int nvalues,
   return nbytes;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

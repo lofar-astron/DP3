@@ -14,8 +14,7 @@
 #include "base/FlagCounter.h"
 #include "common/ParameterSet.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DPPP step class to count flags
 
@@ -62,7 +61,6 @@ class Counter : public Step {
   base::FlagCounter flag_counter_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

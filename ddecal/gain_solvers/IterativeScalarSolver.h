@@ -7,8 +7,7 @@
 #include "SolverBase.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * Iterative scalar solver supporting direction-dependent solution intervals.
@@ -47,7 +46,6 @@ extern template class IterativeScalarSolver<std::complex<float>>;
 extern template class IterativeScalarSolver<aocommon::MC2x2F>;
 extern template class IterativeScalarSolver<aocommon::MC2x2FDiag>;
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_ITERATIVE_SCALAR_SOLVER_H

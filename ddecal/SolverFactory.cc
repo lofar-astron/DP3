@@ -41,8 +41,7 @@
 
 using aocommon::Logger;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 namespace {
 
@@ -579,5 +578,4 @@ void InitializeSolverConstraints(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

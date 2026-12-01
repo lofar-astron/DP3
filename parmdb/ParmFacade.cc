@@ -17,8 +17,7 @@ using namespace casacore;
 //   add parm2 domain=[1,5,4,10],values=[2,0.1],nx=2
 //   add parm3 type='expression',expression='parm1*parm2'
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmFacade::ParmFacade(const std::string& tableName, bool create) {
   // If create, only a local ParmDB can be done.
@@ -87,5 +86,4 @@ map<string, vector<double>> ParmFacade::record2Map(const Record& rec) const {
   return out;
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

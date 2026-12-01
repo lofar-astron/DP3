@@ -7,8 +7,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /** Find the median value in vector v
  * @tparm T Base type, typically float or double
@@ -29,7 +28,6 @@ T Median(std::vector<T>& v) {
   }
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

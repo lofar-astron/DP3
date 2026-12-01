@@ -16,14 +16,11 @@
 #include <vector>
 #include <iosfwd>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 class ParameterSet;
 }
-}  // namespace dp3
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// @ingroup LMWCommon
 /// @brief Description of a cluster and the nodes in it.
@@ -98,7 +95,6 @@ class ClusterDesc {
   std::map<std::string, std::vector<int>> itsFS2Nodes;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

@@ -13,8 +13,7 @@
 using namespace casacore;
 using namespace std;
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 Parm::Parm(ParmCache& cache, ParmId parmid)
     : itsCache(&cache), itsParmId(parmid) {}
@@ -472,5 +471,4 @@ void Parm::fillArrayPV(double* resData, int nrx, int stx, int sty, int endx,
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

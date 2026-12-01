@@ -13,8 +13,7 @@
 #include "Stokes.h"
 #include <vector>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Class for visitors that visit model component to extract information.
 
@@ -45,7 +44,6 @@ class ComponentInfo : public ModelComponentVisitor {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

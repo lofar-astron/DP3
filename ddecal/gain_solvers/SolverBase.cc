@@ -21,8 +21,7 @@ bool IsFinite(const std::complex<T>& val) {
 }
 }  // namespace
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 SolverBase::SolverBase()
     : n_antennas_(0),
@@ -441,5 +440,4 @@ void SolverBase::SetDdConstraintWeights(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

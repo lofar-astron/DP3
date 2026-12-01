@@ -39,8 +39,7 @@ using dp3::base::DPInfo;
 
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 MadFlagger::MadFlagger(const common::ParameterSet& parset,
                        const std::string& prefix)
@@ -509,5 +508,4 @@ void MadFlagger::getExprValues(int maxNChan, int maxNTime) {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

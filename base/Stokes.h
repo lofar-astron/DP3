@@ -6,8 +6,7 @@
 #ifndef DPPP_STOKES_H
 #define DPPP_STOKES_H
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Complex Stokes vector.
 
@@ -22,7 +21,6 @@ class Stokes {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

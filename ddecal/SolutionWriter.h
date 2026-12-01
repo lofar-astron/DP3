@@ -11,8 +11,7 @@
 
 #include <schaapcommon/h5parm/h5parm.h>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class SolutionWriter {
  public:
@@ -92,7 +91,6 @@ class SolutionWriter {
   schaapcommon::h5parm::H5Parm h5parm_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

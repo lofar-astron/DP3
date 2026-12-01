@@ -11,9 +11,7 @@
 
 #include "test_config.h"
 
-namespace dp3 {
-namespace common {
-namespace test {
+namespace dp3::common::test {
 
 /// Fixture for Boost unit tests.
 /// Creates a temporary directory and set it as working directory.
@@ -53,8 +51,6 @@ class FixtureDirectory {
   const boost::filesystem::path kWorkDir = boost::filesystem::current_path();
 };
 
-}  // namespace test
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common::test
 
 #endif

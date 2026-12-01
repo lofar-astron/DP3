@@ -13,8 +13,7 @@
 
 #include "base/BdaBuffer.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class BdaSolverBuffer {
  public:
@@ -213,7 +212,6 @@ class BdaSolverBuffer {
   aocommon::Queue<std::vector<IntervalRow>> data_rows_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_BDA_SOLVER_BUFFER_H

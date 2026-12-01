@@ -42,8 +42,7 @@ using casacore::TableLock;
 using casacore::TableLocker;
 using casacore::TableRecord;
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmDBCasa::ParmDBCasa(const std::string& tableName, bool forceNew) {
   // Create the table if needed or if it does not exist yet.
@@ -724,5 +723,4 @@ void ParmDBCasa::andExpr(TableExprNode& expr,
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

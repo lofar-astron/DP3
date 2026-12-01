@@ -10,8 +10,7 @@
 #include <vector>
 #include <limits>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * \brief Smooths a series of possibly irregularly gridded values by a
@@ -179,7 +178,6 @@ class KernelSmoother {
   bool _truncate = true;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

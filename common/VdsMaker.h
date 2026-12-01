@@ -15,8 +15,7 @@
 #include <casacore/ms/MeasurementSets/MeasurementSet.h>
 #include <casacore/casa/Arrays/Vector.h>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// @ingroup MS
 /// @brief Class to create the description of an MS
@@ -88,7 +87,6 @@ class VdsMaker {
 
 /// @}
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

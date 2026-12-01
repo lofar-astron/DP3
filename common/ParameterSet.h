@@ -10,8 +10,7 @@
 #include "ParameterSetImpl.h"
 #include "KVpair.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \ingroup Common
 /// \brief Implements a map of Key-Value pairs.
@@ -780,7 +779,6 @@ inline std::vector<std::string> ParameterSet::unusedKeys() const {
   return itsSet->unusedKeys();
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

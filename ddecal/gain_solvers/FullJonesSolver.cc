@@ -13,8 +13,7 @@
 
 #include "../linear_solvers/QRSolver.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 FullJonesSolver::SolveResult FullJonesSolver::Solve(
     const FullSolveData& data, std::vector<std::vector<DComplex>>& solutions,
@@ -262,5 +261,4 @@ void FullJonesSolver::InitializeModelMatrix(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

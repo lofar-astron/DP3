@@ -6,8 +6,7 @@
 
 #include "SolverBase.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 /**
  * This class implements the functionality for a hybrid solver. A hybrid solver
@@ -86,7 +85,6 @@ class HybridSolver final : public SolverBase {
   bool stop_on_convergence_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DDECAL_HYBRID_SOLVER_H

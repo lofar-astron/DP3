@@ -22,8 +22,7 @@
 #define USE_CASACORE_MOVE_SEMANTICS
 #endif
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 DPBuffer::DPBuffer(double time, double exposure)
     : time_(time),
@@ -204,5 +203,4 @@ const std::vector<std::vector<std::complex<double>>> DPBuffer::GetSolution(
   }
   return compatible_solutions;
 }
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

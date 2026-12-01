@@ -7,8 +7,7 @@
 
 #include "TypeNames.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 const std::string& typeName(const void*) {
   static std::string str("unknown");
@@ -86,5 +85,4 @@ const std::string& typeName(const std::complex<double>*) {
   return str;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

@@ -12,8 +12,7 @@
 #include <casacore/casa/Containers/Record.h>
 #include <casacore/casa/Arrays/Vector.h>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// \ingroup ParmDB
 /// \brief Data access the a local parameter database.
@@ -169,7 +168,6 @@ class ParmFacadeLocal : public ParmFacadeRep {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

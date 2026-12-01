@@ -67,8 +67,7 @@ class TestInput : public dp3::steps::MockInput {
 
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 // This class name should match the friend in PreFlagger.
 class TestPSet {
  public:
@@ -348,8 +347,7 @@ void TestPSet::testMinMax5() {
   BOOST_CHECK(casacore::near(pset.itsMinUV, 23. * 23.));
   BOOST_CHECK(casacore::near(pset.itsMaxUV, 123. * 123.));
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 BOOST_AUTO_TEST_SUITE(pset)
 

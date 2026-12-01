@@ -6,8 +6,7 @@
 
 #include <cstring>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief A direction on the celestial sphere.
 /// @{
@@ -29,7 +28,6 @@ struct Direction {
 
 /// @}
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif  // DP3_BASE_DIRECTION_H_

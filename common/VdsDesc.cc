@@ -13,8 +13,7 @@
 
 using namespace std;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 VdsDesc::VdsDesc(const VdsPartDesc& desc) : itsDesc(desc) {}
 
@@ -54,5 +53,4 @@ void VdsDesc::write(ostream& os) const {
 //     return -1;
 //   }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

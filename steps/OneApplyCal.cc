@@ -35,8 +35,7 @@ using dp3::base::DPInfo;
 using schaapcommon::h5parm::GainType;
 using schaapcommon::h5parm::JonesParameters;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 // Initialize private static
 std::mutex OneApplyCal::theirHDF5Mutex;
 
@@ -788,5 +787,4 @@ void OneApplyCal::CheckParmDB() {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

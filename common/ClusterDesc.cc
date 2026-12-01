@@ -14,8 +14,7 @@
 using namespace std;
 using namespace casacore;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 ClusterDesc::ClusterDesc(const std::string& parsetName) { init(parsetName); }
 
@@ -204,5 +203,4 @@ const NodeDesc& ClusterDesc::getNode(const std::string& nodeName) const {
 //     return "";
 //   }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

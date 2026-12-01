@@ -21,8 +21,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::base::FlagCounter;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Interpolate::Interpolate(const common::ParameterSet& parset,
                          const std::string& prefix)
@@ -217,5 +216,4 @@ void Interpolate::interpolateSample(size_t timestep, size_t baseline,
                                 std::numeric_limits<float>::quiet_NaN());
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

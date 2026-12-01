@@ -17,8 +17,7 @@
 #include <vector>
 #include <map>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 /// @ingroup ParmDB
 /// @{
@@ -295,7 +294,6 @@ class ParmDB {
 
 /// @}
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb
 
 #endif

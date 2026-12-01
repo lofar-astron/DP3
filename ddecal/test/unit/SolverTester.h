@@ -12,8 +12,7 @@
 #include "ddecal/gain_solvers/BdaSolverBuffer.h"
 #include "ddecal/gain_solvers/SolverTools.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class SolverBase;
 
@@ -149,7 +148,6 @@ class SolverTester {
 };
 
 }  // namespace test
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DP3_DDECAL_SOLVER_TESTER_H

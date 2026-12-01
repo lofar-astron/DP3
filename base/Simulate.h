@@ -23,8 +23,7 @@
 #include "Direction.h"
 #include "DPBuffer.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// Setup the splitting of the baseline UVWs into station UVWs. It returns
 /// the indices of the baselines needed to split the baseline UVWs into
@@ -115,7 +114,6 @@ void simulate(const Direction& reference,
               const_cursor<Baseline> baselines, const_cursor<double> freq,
               const_cursor<double> uvw, cursor<std::complex<double>> buffer);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

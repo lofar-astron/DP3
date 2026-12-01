@@ -13,8 +13,7 @@
 #include "Baseline.h"
 #include "Cursor.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// Subtract visibilities from a buffer after weighting by mixing coefficients.
 ///
@@ -42,7 +41,6 @@ void subtract(size_t nBaseline, size_t nChannel,
               const_cursor<std::complex<double>> weight, float &var_before,
               float &var_after);
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

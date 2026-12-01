@@ -9,9 +9,7 @@
 #include "base/Direction.h"
 #include "test_config.h"
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 
 /// MS name for the predict tests.
 const std::string kPredictSkyModel =
@@ -22,8 +20,6 @@ const std::string kPredictDirection = "0002.2+3139";
 /// Multiple predict tests use this value.
 constexpr base::Direction kExpectedFirstDirection{0.0097549942552467052,
                                                   0.55260038817991308};
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test
 
 #endif

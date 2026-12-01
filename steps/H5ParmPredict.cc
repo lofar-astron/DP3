@@ -26,8 +26,7 @@ using schaapcommon::h5parm::SolTab;
 
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 H5ParmPredict::H5ParmPredict(const common::ParameterSet& parset,
                              const std::string& prefix)
@@ -123,5 +122,4 @@ void H5ParmPredict::finish() {
   itsPredictSteps.front()->finish();
   getNextStep()->finish();
 }
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

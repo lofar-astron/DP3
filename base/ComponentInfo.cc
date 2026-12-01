@@ -12,8 +12,7 @@
 #include "GaussianSource.h"
 #include "PointSource.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 ComponentInfo::ComponentInfo() {}
 
@@ -56,5 +55,4 @@ void ComponentInfo::visit(const GaussianSource& component) {
   g_major_ = component.getMajorAxis();
   g_minor_ = component.getMinorAxis();
 }
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

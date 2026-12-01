@@ -16,8 +16,7 @@ using dp3::base::BdaBuffer;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 BdaAverager::BaselineBuffer::BaselineBuffer(std::size_t _time_factor,
                                             std::size_t n_input_channels,
@@ -420,5 +419,4 @@ void BdaAverager::show(std::ostream& os) const {
   os << "  tot avg factor:  " << TotalAveragingFactor() << '\n';
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

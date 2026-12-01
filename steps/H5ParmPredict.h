@@ -19,8 +19,7 @@
 #include "Predict.h"
 #include "ResultStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step class to predict visibilities using an H5Parm file
 /// with a source model.
@@ -76,7 +75,6 @@ class H5ParmPredict : public Step {
   common::NSTimer itsTimer;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

@@ -16,8 +16,7 @@
 using namespace std;
 using namespace casacore;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 VdsPartDesc::VdsPartDesc(const ParameterSet& parset) {
   itsName = parset.getString("Name");
@@ -150,5 +149,4 @@ void VdsPartDesc::addBand(int nchan, const vector<double>& startFreq,
   }
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

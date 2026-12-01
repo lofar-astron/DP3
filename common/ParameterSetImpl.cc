@@ -25,8 +25,7 @@ using aocommon::Logger;
 
 typedef std::runtime_error APSException;
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 //-------------------------- creation and destroy ---------------------------
 //
@@ -656,5 +655,4 @@ std::vector<std::string> ParameterSetImpl::unusedKeys() const {
   return vec;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

@@ -17,8 +17,7 @@
 
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 DiagonalSolver::SolveResult DiagonalSolver::Solve(
     const FullSolveData& data, std::vector<std::vector<DComplex>>& solutions,
@@ -222,5 +221,4 @@ void DiagonalSolver::InitializeModelMatrix(
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

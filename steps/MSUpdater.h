@@ -15,8 +15,7 @@
 
 #include "OutputStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step writing to an MS
 
@@ -98,7 +97,6 @@ class MSUpdater : public OutputStep {
   base::StManParsetKeys itsStManKeys;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

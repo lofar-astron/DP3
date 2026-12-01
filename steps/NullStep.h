@@ -6,8 +6,7 @@
 
 #include "OutputStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief This class defines a null step in the DP3 pipeline.
 /// It can be used as the last step in the pipeline, so other steps
@@ -44,7 +43,6 @@ class NullStep : public OutputStep {
   }
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

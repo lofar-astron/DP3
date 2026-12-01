@@ -7,8 +7,7 @@
 
 #include "Apply.h"
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 void apply(size_t nBaseline, size_t nChannel, const_cursor<Baseline> baselines,
            const_cursor<double> coeff, cursor<std::complex<double>> data) {
@@ -71,5 +70,4 @@ void apply(size_t nBaseline, size_t nChannel, const_cursor<Baseline> baselines,
   }  // Baselines.
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base

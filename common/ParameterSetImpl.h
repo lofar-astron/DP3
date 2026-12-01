@@ -15,8 +15,7 @@
 #include <mutex>
 #include <set>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \ingroup Common
 /// \brief Implements a map of Key-Value pairs.
@@ -537,7 +536,6 @@ inline time_t ParameterSetImpl::getTime(const std::string& aKey,
   return it->second.getTime();
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

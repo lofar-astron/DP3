@@ -6,8 +6,7 @@
 
 #include "steps/Step.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /**
  * @brief Base class for output steps.
@@ -44,7 +43,6 @@ class OutputStep : public Step {
   dp3::common::Fields fields_to_write_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

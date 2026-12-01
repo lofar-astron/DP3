@@ -18,8 +18,7 @@
 #include "InputStep.h"
 #include "OutputStep.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief DP3 step class to Split visibilities from a source model
 class Split final : public OutputStep {
@@ -66,7 +65,6 @@ class Split final : public OutputStep {
   std::vector<std::shared_ptr<Step>> sub_steps_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

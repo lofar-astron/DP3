@@ -10,8 +10,7 @@
 #include <cstdint>
 #include <string>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// \ingroup TypeNames
 /// \brief Return a string giving the type name to be stored in blobs.
@@ -48,8 +47,7 @@ const std::string& typeName(T const* const*);
 
 /// @}
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 // Include templated implementations.
 #include "TypeNames.tcc"

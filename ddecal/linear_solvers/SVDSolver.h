@@ -10,8 +10,7 @@
 
 #include "LLSSolver.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 using complex = std::complex<float>;
 
@@ -59,7 +58,6 @@ class SVDSolver final : public LLSSolver {
   std::vector<complex> work_;
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

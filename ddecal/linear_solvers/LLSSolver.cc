@@ -9,8 +9,7 @@
 
 #include <boost/algorithm/string/case_conv.hpp>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 std::unique_ptr<LLSSolver> LLSSolver::Make(LLSSolverType lss_type, int m, int n,
                                            int nrhs) {
@@ -40,5 +39,4 @@ LLSSolverType LLSSolver::ParseType(const std::string& solver) {
   }
 }
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

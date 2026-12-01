@@ -33,8 +33,7 @@ bool HasBaselineOrder(const dp3::base::DPInfo& info,
 }
 }  // namespace
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 void AntennaFlagger::finish() { getNextStep()->finish(); }
 
@@ -150,5 +149,4 @@ void AntennaFlagger::showTimings(std::ostream& ostream, double duration) const {
   ostream << " of it spent in setting flags.\n";
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

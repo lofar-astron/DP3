@@ -18,8 +18,7 @@
 #include "../linear_solvers/LLSSolver.h"
 #include "SolveData.h"
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 class SolverBase {
  public:
@@ -360,7 +359,6 @@ class SolverBase {
   /** @} */
 };
 
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif

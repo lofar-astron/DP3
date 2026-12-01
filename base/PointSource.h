@@ -15,8 +15,7 @@
 
 #include <memory>
 
-namespace dp3 {
-namespace base {
+namespace dp3::base {
 
 /// \brief Point source model component with optional spectral index and
 /// rotation measure.
@@ -84,7 +83,6 @@ void PointSource::setSpectralTerms(double refFreq, bool isLogarithmic, T first,
   itsSpectralTerms.insert(itsSpectralTerms.begin(), first, last);
 }
 
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base
 
 #endif

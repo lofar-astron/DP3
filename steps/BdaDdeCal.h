@@ -17,8 +17,7 @@
 #include "BDAResultStep.h"
 #include "UVWFlagger.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /**
  * Direction-dependent calibration steps that supports Baseline Dependent
@@ -235,7 +234,6 @@ class BdaDdeCal : public Step {
   common::NSTimer write_timer_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

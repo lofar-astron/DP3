@@ -17,8 +17,7 @@
 using namespace std;
 using namespace casacore;
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 map<string, int> ParmDB::theirDBNames;
 vector<ParmDBRep*> ParmDB::theirParmDBs;
@@ -164,5 +163,4 @@ ParmDB ParmDB::getParmDB(unsigned int index) {
   return ParmDB(theirParmDBs[index]);
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

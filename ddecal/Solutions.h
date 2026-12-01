@@ -7,8 +7,7 @@
 #include <aocommon/xt/span.h>
 #include <xtensor/containers/xtensor.hpp>
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 /// Data structures for solutions. The dimensions are
 /// (nr. channel blocks, nr. antennas, nr. subsolutions, nr. polarizations).
 /// The number of subsolutions (third dimension) depends on the number of
@@ -19,7 +18,6 @@ namespace ddecal {
 using SolutionTensor = xt::xtensor<std::complex<double>, 4>;
 using SolutionSpan = aocommon::xt::Span<std::complex<double>, 4>;
 /// @}
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal
 
 #endif  // DP3_DDECAL_SOLUTIONS_H_

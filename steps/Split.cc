@@ -24,8 +24,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 Split::Split(const common::ParameterSet& parset, const std::string& prefix)
     : name_(prefix),
@@ -144,5 +143,4 @@ void Split::setNextStep(std::shared_ptr<Step>) {
   throw std::runtime_error("Split must be the last step in a step chain");
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

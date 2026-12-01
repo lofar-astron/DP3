@@ -7,8 +7,7 @@
 
 #include <algorithm>
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 GridRep::GridRep()
     : itsAxes{std::make_shared<RegularAxis>(), std::make_shared<RegularAxis>()},
@@ -258,5 +257,4 @@ void Grid::toDomains(std::vector<Box>& domains) const {
   }
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

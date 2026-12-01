@@ -16,8 +16,7 @@
 #include <vector>
 #include <iosfwd>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// @ingroup LMWCommon
 /// @brief Description of a visibility data set or part thereof.
@@ -114,7 +113,6 @@ class VdsPartDesc {
   ParameterSet itsParms;              ///< extra parameters
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif

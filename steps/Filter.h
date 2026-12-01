@@ -15,8 +15,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 /// @brief DP3 step to filter out baselines and channels
 
 /// This class is a InputStep step reading the data from a MeasurementSet.
@@ -163,7 +162,6 @@ class Filter final : public Step {
   common::NSTimer itsTimer;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

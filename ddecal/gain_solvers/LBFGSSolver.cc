@@ -26,8 +26,7 @@
 using aocommon::MC2x2;
 using aocommon::MC2x2Diag;
 
-namespace dp3 {
-namespace ddecal {
+namespace dp3::ddecal {
 
 namespace {
 
@@ -631,5 +630,4 @@ LBFGSSolver::SolveResult LBFGSSolver::Solve(
 
   return MakeResult(iteration, has_converged, constraints_satisfied);
 }
-}  // namespace ddecal
-}  // namespace dp3
+}  // namespace dp3::ddecal

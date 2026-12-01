@@ -22,8 +22,7 @@
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 const common::Fields Averager::kRequiredFields =
     kDataField | kFlagsField | kWeightsField | kUvwField;
@@ -337,5 +336,4 @@ double Averager::getFreqHz(const std::string& freqstr) {
   }
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

@@ -7,8 +7,7 @@
 
 #include "common/Fields.h"
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 std::ostream& operator<<(std::ostream& stream, const Fields& fields) {
   std::vector<std::string_view> strings;
@@ -27,5 +26,4 @@ std::ostream& operator<<(std::ostream& stream, const Fields& fields) {
   return stream;
 }
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common

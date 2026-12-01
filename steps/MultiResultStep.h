@@ -6,8 +6,7 @@
 
 #include "Step.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 /// @brief This class defines step in the DP3 pipeline that keeps the result
 /// to make it possible to get the result of another step.
@@ -54,7 +53,6 @@ class MultiResultStep : public Step {
   size_t size_;
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif

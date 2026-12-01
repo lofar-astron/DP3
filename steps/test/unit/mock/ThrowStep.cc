@@ -5,9 +5,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-namespace dp3 {
-namespace steps {
-namespace test {
+namespace dp3::steps::test {
 
 common::Fields ThrowStep::getRequiredFields() const {
   throw std::runtime_error("Unexpected getRequiredFields call");
@@ -27,6 +25,4 @@ void ThrowStep::show(std::ostream&) const {
   BOOST_ERROR("Unexpected show() call");
 }
 
-}  // namespace test
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps::test

@@ -29,8 +29,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 class IDGPredict : public ModelDataStep {
  public:
@@ -177,7 +176,6 @@ class IDGPredict : public ModelDataStep {
 #endif
 };
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps
 
 #endif  // header guard

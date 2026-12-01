@@ -28,8 +28,7 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using dp3::common::operator<<;
 
-namespace dp3 {
-namespace steps {
+namespace dp3::steps {
 
 UVWFlagger::UVWFlagger(const common::ParameterSet& parset,
                        const std::string& prefix, MsType inputType)
@@ -413,5 +412,4 @@ void UVWFlagger::handleCenter() {
       phaseCenter, getInfoOut().arrayPos(), getInfoOut().antennaPos());
 }
 
-}  // namespace steps
-}  // namespace dp3
+}  // namespace dp3::steps

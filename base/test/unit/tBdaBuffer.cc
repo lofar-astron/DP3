@@ -13,9 +13,8 @@ using dp3::base::BdaBuffer;
 using dp3::common::Fields;
 
 // Implementatation of tBdaBuffer.h
-namespace dp3 {
-namespace base {
-namespace test {
+
+namespace dp3::base::test {
 
 void CheckBDARowMetaData(const BdaBuffer::Row& left,
                          const BdaBuffer::Row& right) {
@@ -47,9 +46,7 @@ void CheckBDARowMetaData(const BdaBuffer& left, const BdaBuffer& right) {
   }
 }
 
-}  // namespace test
-}  // namespace base
-}  // namespace dp3
+}  // namespace dp3::base::test
 
 namespace {
 const double kTime = {0.0};

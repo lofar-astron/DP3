@@ -26,8 +26,7 @@ using namespace casacore;
 //   add parm2 domain=[1,4,5,10],values=[2,0.1],nx=2
 //   add parm3 type='expression',expression='parm1*parm2'
 
-namespace dp3 {
-namespace parmdb {
+namespace dp3::parmdb {
 
 ParmFacadeLocal::ParmFacadeLocal(const std::string& tableName, bool create)
     : itsPDB(ParmDBMeta("casa", tableName), create) {}
@@ -547,5 +546,4 @@ int ParmFacadeLocal::getType(const std::string& str) const {
   throw std::runtime_error(strc + " is an unknown funklet type");
 }
 
-}  // namespace parmdb
-}  // namespace dp3
+}  // namespace dp3::parmdb

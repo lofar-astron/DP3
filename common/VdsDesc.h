@@ -14,8 +14,7 @@
 
 #include <casacore/casa/Utilities/Regex.h>
 
-namespace dp3 {
-namespace common {
+namespace dp3::common {
 
 /// @ingroup LMWCommon
 /// @brief Describe an entire visibility data set
@@ -68,7 +67,6 @@ class VdsDesc {
   std::vector<VdsPartDesc> itsParts;
 };
 
-}  // namespace common
-}  // namespace dp3
+}  // namespace dp3::common
 
 #endif
