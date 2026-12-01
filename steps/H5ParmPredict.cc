@@ -15,6 +15,7 @@
 #include "base/FlagCounter.h"
 #include "common/ParameterSet.h"
 #include "common/StreamUtil.h"
+#include "common/StringTools.h"
 
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
@@ -52,10 +53,11 @@ H5ParmPredict::H5ParmPredict(const common::ParameterSet& parset,
   if (itsDirections.empty()) {
     itsDirections = h5directions;
   } else {
-    // Check that all specified directions are in the h5parm
+    // Check that all specified directions are in the h5parm. Direction names
+    // may be given with or without square brackets, independently of how they
+    // are stored in the h5parm.
     for (const std::string& dirStr : itsDirections) {
-      if (find(h5directions.begin(), h5directions.end(), dirStr) ==
-          h5directions.end()) {
+      if (!common::GetH5DirectionIndex(h5directions, dirStr)) {
         throw std::runtime_error("Direction " + dirStr + " not found in " +
                                  itsH5ParmName);
       }
