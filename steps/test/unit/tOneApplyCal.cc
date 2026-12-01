@@ -7,6 +7,7 @@
 #include <filesystem>
 
 #include <boost/test/unit_test.hpp>
+#include <boost/test/data/test_case.hpp>
 
 #include <schaapcommon/h5parm/h5parm.h>
 #include <schaapcommon/h5parm/soltab.h>
@@ -28,6 +29,7 @@ constexpr double kLastTime = 43.0;
 constexpr double kInterval = 1.0;
 constexpr double kFrequency = 100.0;
 constexpr double kChannelWidth = 1.0;
+constexpr size_t kNCorrelations = 4;
 
 struct TestOneApplyCalFixture {
  public:
@@ -42,7 +44,10 @@ struct TestOneApplyCalFixture {
     std::filesystem::remove(kTempH5ParmName.c_str());
   }
 
-  void CreateTempH5Parm() {
+  /// @param directions Names for a direction axis, which is only added if
+  /// there are any. Direction i gets amplitude 1 + i, so tests can tell which
+  /// direction was applied.
+  void CreateTempH5Parm(const std::vector<std::string>& directions = {}) {
     H5Parm h5parm(kTempH5ParmName, true);
 
     const std::vector<std::string> names{kAntennaName};
@@ -51,20 +56,46 @@ struct TestOneApplyCalFixture {
 
     const std::vector<double> times{kFirstTime, kLastTime};
     const std::vector<double> frequencies{kFrequency};
-    const std::vector<double> values(
-        times.size() * frequencies.size() * names.size(), 1.0);
+    // Without a direction axis, the values are for a single direction.
+    const size_t n_directions = directions.empty() ? 1 : directions.size();
+    std::vector<double> values(times.size() * frequencies.size() *
+                               names.size() * n_directions);
+    for (size_t i = 0; i < values.size(); ++i) {
+      // "dir" is the last, so fastest varying, axis.
+      values[i] = 1.0 + i % n_directions;
+    }
     const std::vector<double> weights(values.size(), 1.0);
 
     std::vector<schaapcommon::h5parm::AxisInfo> axes;
     axes.push_back({"ant", static_cast<unsigned>(names.size())});
     axes.push_back({"time", static_cast<unsigned>(times.size())});
     axes.push_back({"freq", static_cast<unsigned>(frequencies.size())});
+    if (!directions.empty()) {
+      axes.push_back({"dir", static_cast<unsigned>(directions.size())});
+    }
 
     SolTab soltab = h5parm.CreateSolTab("amplitude000", "amplitude", axes);
     soltab.SetTimes(times);
     soltab.SetFreqs(frequencies);
     soltab.SetAntennas(names);
+    if (!directions.empty()) {
+      soltab.SetSources(directions);
+    }
     soltab.SetValues(values, weights, "temporary OneApplyCal test table");
+  }
+
+  /// Gives @p one_apply_cal the metadata of a single antenna, which forms one
+  /// (auto-correlation) baseline, and a single channel.
+  static void UpdateInfo(OneApplyCal& one_apply_cal, double last_time) {
+    dp3::base::DPInfo info(kNCorrelations);
+    info.setTimes(kFirstTime, last_time, kInterval);
+    info.setChannels(std::vector<double>(1, kFrequency),
+                     std::vector<double>(1, kChannelWidth));
+    info.setAntennas(std::vector<std::string>(1, kAntennaName),
+                     std::vector<double>(1, 1.0),
+                     std::vector<casacore::MPosition>(1),
+                     std::vector<int>(1, 0), std::vector<int>(1, 0));
+    one_apply_cal.updateInfo(info);
   }
 
   dp3::common::ParameterSet parset;
@@ -102,18 +133,9 @@ BOOST_FIXTURE_TEST_CASE(process_beyond_end, TestOneApplyCalFixture) {
   // The bug from GEC-279 occured when the last time is a multiple of the
   // time interval + a value between between 0.0 and 0.5 * kInterval.
   constexpr double kBufferTime = kLastTime + 0.1 * kInterval;
-  constexpr size_t kNCorrelations = 4;
 
-  dp3::base::DPInfo info(kNCorrelations);
   // Also use the updated last time in DPInfo.
-  info.setTimes(kFirstTime, kBufferTime, kInterval);
-  info.setChannels(std::vector<double>(1, kFrequency),
-                   std::vector<double>(1, kChannelWidth));
-  info.setAntennas(std::vector<std::string>(1, kAntennaName),
-                   std::vector<double>(1, 1.0),
-                   std::vector<casacore::MPosition>(1), std::vector<int>(1, 0),
-                   std::vector<int>(1, 0));
-  one_apply_cal.updateInfo(info);
+  UpdateInfo(one_apply_cal, kBufferTime);
 
   // Pass an empty buffer the adjusted last time.
   auto buffer = std::make_unique<dp3::base::DPBuffer>();
@@ -122,6 +144,51 @@ BOOST_FIXTURE_TEST_CASE(process_beyond_end, TestOneApplyCalFixture) {
 
   BOOST_CHECK_EQUAL(mock_step->GetRegularBuffers().size(), 1);
   BOOST_CHECK_EQUAL(mock_step->GetRegularBuffers()[0]->GetTime(), kBufferTime);
+}
+
+// The H5Parm may store direction names with brackets (legacy) or without, and
+// the direction parameter may name them either way.
+BOOST_DATA_TEST_CASE_F(TestOneApplyCalFixture, applies_requested_direction,
+                       boost::unit_test::data::make({true, false}) *
+                           boost::unit_test::data::make({true, false}),
+                       h5_has_brackets, request_has_brackets) {
+  if (h5_has_brackets) {
+    CreateTempH5Parm({"[Patch_0]", "[Patch_1]"});
+  } else {
+    CreateTempH5Parm({"Patch_0", "Patch_1"});
+  }
+  parset.add("direction", request_has_brackets ? "[Patch_1]" : "Patch_1");
+
+  OneApplyCal one_apply_cal(parset, "", "");
+  auto mock_step = std::make_shared<dp3::steps::MockStep>();
+  one_apply_cal.setNextStep(mock_step);
+  UpdateInfo(one_apply_cal, kLastTime);
+
+  const std::array<size_t, 3> shape{1, 1, kNCorrelations};
+  auto buffer = std::make_unique<dp3::base::DPBuffer>();
+  buffer->SetTime(kFirstTime);
+  buffer->GetData().resize(shape);
+  buffer->GetData().fill(std::complex<float>(1.0f, 0.0f));
+  buffer->GetWeights().resize(shape);
+  buffer->GetWeights().fill(1.0f);
+  buffer->GetFlags().resize(shape);
+  buffer->GetFlags().fill(false);
+  one_apply_cal.process(std::move(buffer));
+
+  // Patch_1 has amplitude 2. Applying it (inverted, the default) to both
+  // antennas of the baseline divides the data by 2 * 2.
+  BOOST_REQUIRE_EQUAL(mock_step->GetRegularBuffers().size(), 1);
+  for (const std::complex<float>& value :
+       mock_step->GetRegularBuffers()[0]->GetData()) {
+    BOOST_CHECK_CLOSE(value.real(), 0.25f, 1.0e-4);
+    BOOST_CHECK_SMALL(value.imag(), 1.0e-6f);
+  }
+}
+
+BOOST_FIXTURE_TEST_CASE(unknown_direction, TestOneApplyCalFixture) {
+  CreateTempH5Parm({"Patch_0", "Patch_1"});
+  parset.add("direction", "Patch_2");
+  BOOST_CHECK_THROW(OneApplyCal(parset, "", ""), std::runtime_error);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

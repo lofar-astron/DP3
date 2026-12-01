@@ -177,7 +177,14 @@ OneApplyCal::OneApplyCal(const common::ParameterSet& parset,
       } else if (!direction_name_.empty() &&
                  solution_tables_[0].HasAxis("dir") &&
                  solution_tables_[0].GetAxis("dir").size > 1) {
-        itsDirection = solution_tables_[0].GetDirIndex(direction_name_);
+        const std::optional<size_t> direction_index =
+            common::GetH5DirectionIndex(
+                solution_tables_[0].GetStringAxis("dir"), direction_name_);
+        if (!direction_index) {
+          throw std::runtime_error("Can't find direction with name " +
+                                   direction_name_ + " in h5 file");
+        }
+        itsDirection = *direction_index;
       }
     }
   } else {

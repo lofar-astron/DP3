@@ -37,6 +37,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 #include "common/StreamUtil.h"
+#include "common/StringTools.h"
 
 #include "sky_model/SkyModelCache.h"
 
@@ -561,10 +562,15 @@ void SagecalPredict::updateFromH5(const double startTime) {
       // HDF5 is not thread-safe, and the solution tables are shared with the
       // steps of the other directions, which read them in parallel.
       std::lock_guard<std::mutex> lock(OneApplyCal::GetHdf5Mutex());
-      const hsize_t direction_index = sol_tab_->GetDirIndex(dir);
+      const std::optional<size_t> direction_index =
+          common::GetH5DirectionIndex(sol_tab_->GetStringAxis("dir"), dir);
+      if (!direction_index) {
+        throw std::runtime_error("Can't find direction with name " + dir +
+                                 " in h5 file");
+      }
       Jones_params_ = std::make_unique<JonesParameters>(
           getInfoOut().chanFreqs(), times, getInfoOut().antennaNames(),
-          gain_type_, interp_type_, direction_index, sol_tab_, sol_tab2_,
+          gain_type_, interp_type_, *direction_index, sol_tab_, sol_tab2_,
           invert_, parm_expressions_.size(), missing_ant_behavior_);
     }
 
