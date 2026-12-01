@@ -122,7 +122,10 @@ void AartfaacReader::InitializeInfo() {
       phase_direction_, antenna_positions_[0], antenna_positions_);
 
   dataset_info.setTimeIntervalAndSteps(integration_time_, n_times);
-  GetWritableInfoOut() = dataset_info;
+
+  // This is the first step, so the AARTFAAC metadata is both the input and the
+  // output description. Filling both keeps getInfoIn() usable in process().
+  Step::updateInfo(dataset_info);
 }
 
 void AartfaacReader::ApplyDelayCorrection(DPBuffer& buffer, size_t baseline) {
@@ -177,6 +180,7 @@ bool AartfaacReader::process(std::unique_ptr<DPBuffer> buffer) {
 
   buffer->GetWeights().resize({metadata_.NrBaselines(), metadata_.NrChannels(),
                                metadata_.NrPolarizations()});
+  // UVW is always needed for delay correction.
   buffer->GetUvw().resize({metadata_.NrBaselines(), 3});
 
   common::NSTimer::StartStop sstime(timer_);
@@ -207,9 +211,9 @@ bool AartfaacReader::process(std::unique_ptr<DPBuffer> buffer) {
     const std::vector<int>& antenna1 = getInfoOut().getAnt1();
     const std::vector<int>& antenna2 = getInfoOut().getAnt2();
     for (size_t i = 0; i < metadata_.NrBaselines(); i++) {
-      xt::view(buffer->GetUvw(), i, xt::all()) =
-          xt::adapt(uvw_calculator_->getUVW(antenna2[i], antenna1[i],
-                                            time_step.startTime));
+      const std::array<double, 3> uvw = uvw_calculator_->getUVW(
+          antenna2[i], antenna1[i], time_step.startTime);
+      xt::view(buffer->GetUvw(), i, xt::all()) = xt::adapt(uvw);
       ApplyDelayCorrection(*buffer, i);
     }
     getNextStep()->process(std::move(buffer));

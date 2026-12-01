@@ -10,6 +10,8 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "PacketHeader.h"
+
 #include "base/RcuMode.h"
 
 namespace dp3::aartfaac {
@@ -32,52 +34,32 @@ class File {
  public:
   File(const char *filename, base::RcuMode mode)
       : filename_(filename), mode_(mode) {
-    file_.open(filename);
-
-    file_.seekg(0, std::ios::end);
-    filesize_ = file_.tellg();
-
-    // Read first header
-    file_.seekg(0, std::ios::beg);
-    file_.read(reinterpret_cast<char *>(&header_), sizeof(PacketHeader));
-
-    header_.Check();
-
-    blockSize_ = sizeof(std::complex<float>) * header_.VisPerTimestep();
+    OpenAndReadHeader();
     bandwidth_ = mode.Bandwidth();
-    frequency_ = header_.FirstChannelFrequency();
-
+    if (mode.mode != base::RcuMode::Unused) {
+      frequency_ = header_.FirstChannelFrequency();
+    }
     SeekToTimestep(0);
   }
 
   explicit File(const char *filename)
       : filename_(filename), mode_(base::RcuMode::Unused) {
-    file_.seekg(0, std::ios::end);
-    filesize_ = file_.tellg();
-
-    // Read first header
-    file_.seekg(0, std::ios::beg);
-    file_.read(reinterpret_cast<char *>(&header_), sizeof(PacketHeader));
-
-    header_.Check();
-
-    blockSize_ = sizeof(std::complex<float>) * header_.VisPerTimestep();
-
+    OpenAndReadHeader();
     SeekToTimestep(0);
   }
 
   void SkipTimesteps(int count) {
-    file_.seekg(count * (sizeof(PacketHeader) + blockSize_), std::ios::cur);
+    file_.seekg(count * (header_size_ + blockSize_), std::ios::cur);
     blockPosition_ += count;
   }
 
   void SeekToTimestep(size_t timestep) {
-    file_.seekg(timestep * (sizeof(PacketHeader) + blockSize_), std::ios::beg);
+    file_.seekg(timestep * (header_size_ + blockSize_), std::ios::beg);
     blockPosition_ = timestep;
   }
 
   Timestep ReadTimestep(std::complex<float> *buffer) {
-    file_.read(reinterpret_cast<char *>(&header_), sizeof(PacketHeader));
+    ReadHeader();
     file_.read(reinterpret_cast<char *>(buffer), blockSize_);
     if (!file_) throw std::runtime_error("Error reading file");
     ++blockPosition_;
@@ -87,17 +69,18 @@ class File {
   }
 
   Timestep ReadMetadata() {
-    PacketHeader h;
-    file_.read(reinterpret_cast<char *>(&h), sizeof(PacketHeader));
-    if (!file_) throw std::runtime_error("Error reading file");
-    SeekToTimestep(blockPosition_);
-
-    return Timestep{TimeToCasa(h.StartTime()), TimeToCasa(h.EndTime())};
+    const size_t pos = blockPosition_;
+    ReadHeader();
+    SeekToTimestep(pos);
+    return Timestep{TimeToCasa(header_.StartTime()),
+                    TimeToCasa(header_.EndTime())};
   }
 
-  bool HasMore() const { return blockPosition_ < (filesize_ / blockSize_); }
+  bool HasMore() const {
+    return blockPosition_ < (filesize_ / (header_size_ + blockSize_));
+  }
 
-  size_t NTimesteps() const { return filesize_ / blockSize_; }
+  size_t NTimesteps() const { return filesize_ / (header_size_ + blockSize_); }
 
   size_t VisPerTimestep() const { return header_.VisPerTimestep(); }
 
@@ -121,15 +104,103 @@ class File {
   size_t BlockPos() const { return blockPosition_; }
 
  private:
+  static constexpr size_t kV2HeaderSize = 512;
+  static constexpr uint32_t kLegacyMagic = 0x3B98F002u;
+  static constexpr uint32_t kCurrentMagic = 0x3B98F003u;
+
+  void OpenAndReadHeader() {
+    file_.open(filename_);
+    file_.seekg(0, std::ios::end);
+    filesize_ = file_.tellg();
+    DetectHeaderSize();
+    blockSize_ = sizeof(std::complex<float>) * header_.VisPerTimestep();
+  }
+
+  /// Determine the header layout once, from the first record's magic value.
+  void DetectHeaderSize() {
+    file_.seekg(0, std::ios::beg);
+    uint32_t magic = 0;
+    file_.read(reinterpret_cast<char *>(&magic), sizeof(magic));
+    if (!file_) throw std::runtime_error("Error reading file");
+    if (magic == kLegacyMagic) {
+      header_size_ = kV2HeaderSize;
+    } else if (magic == kCurrentMagic) {
+      header_size_ = sizeof(PacketHeader);
+    } else {
+      throw std::runtime_error("Unsupported AARTFAAC header magic");
+    }
+    file_.seekg(0, std::ios::beg);
+    ReadHeader();
+  }
+
+  void ReadHeader() {
+    if (header_size_ == kV2HeaderSize) {
+      // Only read the legacy header, never the start of the visibility block.
+      LegacyHeader legacy_header;
+      file_.read(reinterpret_cast<char *>(&legacy_header),
+                 sizeof(legacy_header));
+      if (!file_) throw std::runtime_error("Error reading file");
+      header_ = ConvertLegacy512Header(legacy_header, mode_);
+    } else {
+      file_.read(reinterpret_cast<char *>(&header_), sizeof(PacketHeader));
+      if (!file_) throw std::runtime_error("Error reading file");
+    }
+    header_.Check();
+  }
+
+  struct LegacyHeader {
+    uint32_t magic;
+    uint16_t nr_receivers;
+    uint8_t nr_polarizations;
+    uint8_t correlation_mode;
+    double start_time;
+    double end_time;
+    uint32_t weights[78];
+    uint32_t nr_samples_per_integration;
+    uint16_t nr_channels;
+    uint16_t subband;
+    double first_channel_frequency;
+    double channel_bandwidth;
+    char pad[152];
+  };
+  static_assert(sizeof(LegacyHeader) == kV2HeaderSize);
+
+  static PacketHeader ConvertLegacy512Header(const LegacyHeader &lh,
+                                             base::RcuMode mode) {
+    PacketHeader h;
+    h.magic = lh.magic;
+    h.nr_receivers = lh.nr_receivers;
+    h.nr_polarizations = lh.nr_polarizations;
+    h.correlation_mode = lh.correlation_mode;
+    h.start_time = lh.start_time;
+    h.end_time = lh.end_time;
+    std::fill_n(h.weights, std::size(h.weights), 0u);
+    for (size_t i = 0; i < 78; ++i) h.weights[i] = lh.weights[i];
+    h.nr_samples_per_integration = lh.nr_samples_per_integration;
+    h.nr_channels = lh.nr_channels;
+    if (mode.mode != base::RcuMode::Unused) {
+      // The legacy header stores a subband index; derive the frequency in the
+      // same way as aartfaac-tools does.
+      h.channel_bandwidth = mode.Bandwidth();
+      h.first_channel_frequency =
+          mode.Bandwidth() * lh.subband + mode.FrequencyOffset();
+    } else {
+      h.first_channel_frequency = lh.first_channel_frequency;
+      h.channel_bandwidth = lh.channel_bandwidth;
+    }
+    return h;
+  }
+
   std::ifstream file_;
-  size_t blockSize_;
-  size_t filesize_;
+  size_t blockSize_ = 0;
+  size_t header_size_ = sizeof(PacketHeader);
+  size_t filesize_ = 0;
   size_t blockPosition_ = 0;
   std::string filename_;
   PacketHeader header_;
   base::RcuMode mode_;
-  double frequency_;
-  double bandwidth_;
+  double frequency_ = 0.0;
+  double bandwidth_ = 0.0;
 };
 }  // namespace dp3::aartfaac
 #endif  // AARTFAAC_FILE_H_
