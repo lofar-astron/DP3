@@ -76,7 +76,7 @@ BOOST_FIXTURE_TEST_CASE(measurementset_create_many_channels, CleanUpFixture) {
 }
 
 BOOST_FIXTURE_TEST_CASE(observation_table, WriterFixture) {
-  dp3::base::SubtableWriter::ObservationInfo observation;
+  dp3::base::SubtableWriter::ObservationInfo observation{};
   observation.telescope_name = "AARTFAAC";
   observation.start_time = 1.0;
   observation.end_time = 3.0;
@@ -126,6 +126,7 @@ BOOST_FIXTURE_TEST_CASE(antenna_table, WriterFixture) {
     antennas[idx].flag = idx % 2;
     antennas[idx].mount = "ALTAX";
     antennas[idx].name = "MY_ANTN" + std::to_string(idx);
+    antennas[idx].station = "AARTFAAC";
     antennas[idx].type = "LBLA";
     antennas[idx].x = 1.0 * idx;
     antennas[idx].y = 2.0 * idx;
@@ -159,13 +160,7 @@ BOOST_FIXTURE_TEST_CASE(antenna_table, WriterFixture) {
     BOOST_CHECK_EQUAL(stored_positions[2], antennas[idx].z);
   }
   casacore::Array<double> coordinates_axes;
-
-  casacore::MSObservation obs_table = ms.observation();
-  auto telescope_name =
-      obs_table.columnName(casacore::MSObservationEnums::TELESCOPE_NAME);
-
-  antenna_table.keywordSet().get(telescope_name + "_COORDINATE_AXES",
-                                 coordinates_axes);
+  antenna_table.keywordSet().get("AARTFAAC_COORDINATE_AXES", coordinates_axes);
   std::vector<double> stored_coordinate_axes = coordinates_axes.tovector();
 
   BOOST_CHECK_EQUAL_COLLECTIONS(stored_coordinate_axes.begin(),

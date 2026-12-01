@@ -288,12 +288,10 @@ void SubtableWriter::WriteAntennas(const std::vector<AntennaInfo> &antennas,
   std::copy(coordinate_axes.begin(), coordinate_axes.end(),
             coordinateAxesVec.begin());
 
-  MSObservation obs_table = ms_.observation();
-  auto telescope_name =
-      obs_table.columnName(MSObservationEnums::TELESCOPE_NAME);
-
-  antenna_table.rwKeywordSet().define(telescope_name + "_COORDINATE_AXES",
-                                      coordinateAxesVec);
+  if (!antennas.empty()) {
+    antenna_table.rwKeywordSet().define(
+        antennas.front().station + "_COORDINATE_AXES", coordinateAxesVec);
+  }
 
   WriteFeedEntries(antennas, time);
 }

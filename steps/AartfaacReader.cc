@@ -75,6 +75,7 @@ void AartfaacReader::InitializeInfo() {
   AntennaConfig antenna_configuration =
       AntennaConfig(antenna_configuration_.c_str());
   antenna_positions_ = antenna_configuration.GetArrayFromMode(mode_);
+  axes_ = antenna_configuration.GetAxesFromMode(mode_);
 
   DPInfo dataset_info(metadata_.NrPolarizations(), metadata_.NrChannels(),
                       mode_.ToString());
