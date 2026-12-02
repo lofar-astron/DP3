@@ -181,6 +181,16 @@ void Predict::SetNumThreads(size_t num_threads) {
 #endif  // USE_FAST_PREDICT
 }
 
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+void Predict::SetFastPredictBatcher(
+    std::shared_ptr<common::FastPredictBatcher> predictor) {
+  if (use_fast_predict_) {
+    std::dynamic_pointer_cast<FastPredict>(predict_step_)
+        ->SetFastPredictBatcher(std::move(predictor));
+  }
+}
+#endif
+
 void Predict::show(std::ostream& os) const { os << "Predict" << '\n'; }
 
 bool Predict::process(std::unique_ptr<base::DPBuffer> buffer) {

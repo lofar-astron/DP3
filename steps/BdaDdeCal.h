@@ -4,6 +4,10 @@
 #ifndef DP3_BDADDECAL_H_
 #define DP3_BDADDECAL_H_
 
+#if defined(HAVE_GPU_SUPPORT)
+#include <cudawrappers/cu.hpp>
+#endif
+
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
@@ -17,6 +21,15 @@
 #include "BDAResultStep.h"
 #include "UVWFlagger.h"
 
+#if defined(ENABLE_TRACY_PROFILING) && defined(HAVE_GPU_SUPPORT)
+#include <tracy/TracyCUDA.hpp>
+#endif
+
+namespace dp3 {
+namespace common {
+class FastPredictBatcher;
+}
+}  // namespace dp3
 namespace dp3::steps {
 
 /**
@@ -232,6 +245,16 @@ class BdaDdeCal : public Step {
   common::NSTimer predict_timer_;
   common::NSTimer solve_timer_;
   common::NSTimer write_timer_;
+
+#if defined(HAVE_GPU_SUPPORT)
+  std::shared_ptr<cu::Device> device_;
+  std::shared_ptr<cu::Context> context_;
+  std::shared_ptr<common::FastPredictBatcher> multi_predict_;
+
+#if defined(ENABLE_TRACY_PROFILING)
+  tracy::CUDACtx* tracy_cuda_ctx_ = nullptr;
+#endif
+#endif
 };
 
 }  // namespace dp3::steps
