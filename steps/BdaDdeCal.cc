@@ -62,6 +62,7 @@ BdaDdeCal::BdaDdeCal(const common::ParameterSet& parset,
                      const std::string& prefix)
     : settings_(parset, prefix),
       solution_writer_(),
+      initial_solutions_(parset, prefix),
       steps_(),
       result_steps_(),
       patches_per_direction_(),
@@ -350,6 +351,9 @@ void BdaDdeCal::updateInfo(const DPInfo& _info) {
                         settings_.sub_solutions_per_direction,
                         chan_block_start_freqs_.size() - 1);
 
+    initial_solutions_.Initialize(patches_per_direction_.size(),
+                                  solver_->NSolutionPolarizations());
+
     // SolveCurrentInterval will add solution intervals to the solutions.
     const size_t n_solutions = settings_.GetNSolutions();
     solutions_.reserve(n_solutions);
@@ -634,7 +638,7 @@ void BdaDdeCal::SolveCurrentInterval() {
 
   const int current_interval = solutions_.size();
   assert(current_interval == solver_buffer_->GetCurrentInterval());
-  const double current_center =
+  const double current_center_time =
       getInfoOut().startTime() +
       (current_interval + 0.5) * solution_interval_duration_;
 
@@ -704,7 +708,7 @@ void BdaDdeCal::SolveCurrentInterval() {
     }
   }
 
-  InitializeCurrentSolutions();
+  InitializeCurrentSolutions(current_center_time);
 
   ddecal::SolverBase::SolveResult result;
   switch (settings_.solver_data_use) {
@@ -714,7 +718,7 @@ void BdaDdeCal::SolveCurrentInterval() {
             std::get<UniPtr>(solve_data)->GetSolutionWeights());
       }
       result = solver_->Solve(*std::get<UniPtr>(solve_data), solutions_.back(),
-                              current_center);
+                              current_center_time);
       break;
     case ddecal::SolverDataUse::kDual:
       if (settings_.model_weighted_constraints) {
@@ -722,7 +726,7 @@ void BdaDdeCal::SolveCurrentInterval() {
             std::get<DuoPtr>(solve_data)->GetSolutionWeights());
       }
       result = solver_->Solve(*std::get<DuoPtr>(solve_data), solutions_.back(),
-                              current_center);
+                              current_center_time);
       break;
     case ddecal::SolverDataUse::kFull:
       if (settings_.model_weighted_constraints) {
@@ -730,7 +734,7 @@ void BdaDdeCal::SolveCurrentInterval() {
             std::get<FullPtr>(solve_data)->GetSolutionWeights());
       }
       result = solver_->Solve(*std::get<FullPtr>(solve_data), solutions_.back(),
-                              current_center);
+                              current_center_time);
       break;
   }
 
@@ -798,7 +802,7 @@ void BdaDdeCal::SolveCurrentInterval() {
   timer_.stop();
 }
 
-void BdaDdeCal::InitializeCurrentSolutions() {
+void BdaDdeCal::InitializeCurrentSolutions(double interval_center_time) {
   std::vector<std::vector<std::complex<double>>>& current_solution =
       solutions_.back();
 
@@ -821,6 +825,10 @@ void BdaDdeCal::InitializeCurrentSolutions() {
       assert(current_block.size() == prev_block.size());
       std::copy(prev_block.begin(), prev_block.end(), current_block.begin());
     }
+  } else if (!initial_solutions_.Empty()) {
+    initial_solutions_.Read(
+        settings_, current_solution, getInfoOut().GetUsedAntennaNames(),
+        GetChannelBlockFrequencies(), source_directions_, interval_center_time);
   } else if (solver_->NSolutionPolarizations() == 4) {
     // Initialize full jones solutions with unity matrix.
     for (auto& current_block : current_solution) {
@@ -920,6 +928,7 @@ void BdaDdeCal::show(std::ostream& stream) const {
   stream << "BdaDdeCal " << settings_.name << '\n'
          << "  mode (constraints):  " << ToString(settings_.mode) << '\n'
          << "  directions:          " << patches_per_direction_ << '\n';
+  initial_solutions_.Show(stream);
   if (solver_) {
     const size_t nchan = settings_.n_channels == 0
                              ? size_t(getInfoOut().nchan())

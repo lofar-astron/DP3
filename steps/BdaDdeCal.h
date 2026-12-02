@@ -11,6 +11,7 @@
 #include "common/ParameterSet.h"
 #include "common/Timer.h"
 
+#include "ddecal/InitialSolutions.h"
 #include "ddecal/Settings.h"
 #include "ddecal/SolutionWriter.h"
 #include "ddecal/gain_solvers/BdaSolverBuffer.h"
@@ -154,7 +155,7 @@ class BdaDdeCal : public Step {
   /// and advance to the next solution interval.
   void SolveCurrentInterval();
 
-  void InitializeCurrentSolutions();
+  void InitializeCurrentSolutions(double interval_center_time);
 
   /// Extract the done buffers from the BdaSolverBuffer, subtract or delete
   /// model data if needed, and forward the buffers to the next step.
@@ -165,6 +166,7 @@ class BdaDdeCal : public Step {
  private:
   ddecal::Settings settings_;
   std::unique_ptr<ddecal::SolutionWriter> solution_writer_;
+  ddecal::InitialSolutions initial_solutions_;
 
   /** The list of directions for the model data. */
   std::vector<base::Direction> source_directions_;

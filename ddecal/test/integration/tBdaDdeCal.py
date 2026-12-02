@@ -420,3 +420,70 @@ def test_reuse_model_data(sky_model_filename, use_gpu_prediction):
         "select from (select abs(gsumsqr(reused.DATA - ref.DATA)) as diff "
         "from reused.ms reused, ref.ms ref) where diff>1.0e-6"
     )
+
+
+def test_initial_h5parm_solutions_are_used(sky_model_filename):
+    """BdaDdeCal starts each solution interval from the matching H5Parm value."""
+    common_args = [
+        f"msin={MSIN}",
+        "steps=[ddecal]",
+        f"ddecal.sourcedb={sky_model_filename}",
+        "ddecal.mode=scalarphase",
+        "ddecal.solint=2",
+        "ddecal.nchan=10",
+    ]
+
+    run_dp3(
+        [
+            *common_args,
+            "msout=initial.MS",
+            "ddecal.h5parm=initial.h5",
+        ]
+    )
+
+    import h5py  # Don't import h5py when pytest is only collecting tests.
+
+    with h5py.File("initial.h5", "r+") as h5:
+        values = h5["sol000/phase000/val"]
+        axes = values.attrs["AXES"].decode().split(",")
+        time_axis = axes.index("time")
+        initial_times = h5["sol000/phase000/time"][...]
+        assert initial_times.size > 1
+        initial_phases = np.linspace(0.1, 0.9, initial_times.size)
+        shape = [1] * values.ndim
+        shape[time_axis] = initial_phases.size
+        values[...] = np.broadcast_to(
+            initial_phases.reshape(shape), values.shape
+        )
+
+    # Use one iteration and a small stepsize so that the solver stays close to
+    # the initial solutions.
+    run_dp3(
+        [
+            *common_args,
+            "msout=out.MS",
+            "ddecal.h5parm=solutions.h5",
+            "ddecal.maxiter=1",
+            "ddecal.stepsize=1e-9",
+            "ddecal.propagatesolutions=false",
+            "ddecal.initialsolutions.h5parm=initial.h5",
+            "ddecal.initialsolutions.soltab=[phase000]",
+        ]
+    )
+
+    with h5py.File("solutions.h5", "r") as h5:
+        values = h5["sol000/phase000/val"]
+        axes = values.attrs["AXES"].decode().split(",")
+        phases = np.moveaxis(values[...], axes.index("time"), 0)
+        output_times = h5["sol000/phase000/time"][...]
+
+    nearest = np.abs(
+        output_times[:, np.newaxis] - initial_times[np.newaxis, :]
+    ).argmin(axis=1)
+    expected_phases = initial_phases[nearest]
+    assert phases.shape[0] == expected_phases.size
+    assert expected_phases.size > 1
+    for interval, expected_phase in enumerate(expected_phases):
+        interval_phases = phases[interval][np.isfinite(phases[interval])]
+        assert interval_phases.size > 0
+        np.testing.assert_allclose(interval_phases, expected_phase, atol=1e-6)
