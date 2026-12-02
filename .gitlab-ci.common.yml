@@ -198,6 +198,44 @@ test-2404:
         - build/unittest*.xml
         - build/pytest_*.xml
 
+test-gpu:
+  stage: test
+  needs: []
+  extends: .failable
+  tags:
+    - das6-gpu
+  allow_failure: true
+  before_script:
+    - module load spack/2026.11.19
+    - module load casacore python py-pip py-numpy py-casacore boost openblas
+    - module load aoflagger cfitsio hdf5 gsl fftw cuda openssl eigen everybeam/0.9.2
+    - module try-load ccache
+    - gpu_tmp=$(mktemp -d)
+    - trap 'rm -rf -- "$gpu_tmp"' EXIT
+    # Use Spack's pip, NumPy and Casacore modules, but isolate CI test packages
+    # from the runner's home directory.
+    - export PYTHONNOUSERSITE=1
+    - python3 -m venv --without-pip "$gpu_tmp/venv"
+    - source "$gpu_tmp/venv/bin/activate"
+    - python3 -m pip install pytest h5py astropy
+  script:
+    - >-
+      cmake -S . -B build-gpu
+      -DPython3_EXECUTABLE="$gpu_tmp/venv/bin/python3"
+      -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=On
+      -DBUILD_WITH_CUDA=On -DUSE_FAST_PREDICT=On -DUSE_CALIBRATION_AGGREGATION=On
+    - export OPENBLAS_NUM_THREADS=1
+    - cmake --build build-gpu -j16
+    - ctest --test-dir build-gpu --output-on-failure --no-tests=error --output-junit test-results.xml
+  artifacts:
+    when: always
+    paths:
+      - build-gpu/test-results.xml
+      - build-gpu/unittest*.xml
+      - build-gpu/pytest_*.xml
+    reports:
+      junit: build-gpu/test-results.xml
+
 # Use a separate job for collecting code coverage, which uses a Release build,
 # since collecting code coverage in a Debug build results in low performance.
 # Especially -fprofile-update=atomic makes the tests slow.

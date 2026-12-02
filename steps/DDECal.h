@@ -32,6 +32,11 @@
 #include "ResultStep.h"
 #include "UVWFlagger.h"
 
+namespace dp3 {
+namespace common {
+class FastPredictBatcher;
+}
+}  // namespace dp3
 namespace dp3::steps {
 
 /// @brief This class is a Step class to calibrate (direction dependent) gains.
@@ -238,6 +243,7 @@ class DDECal : public Step {
   std::mutex measures_mutex_;
   std::unique_ptr<ddecal::SolverBase> solver_;
   std::unique_ptr<std::ofstream> statistics_stream_;
+  std::shared_ptr<common::FastPredictBatcher> multi_predict_;
 };
 
 }  // namespace dp3::steps

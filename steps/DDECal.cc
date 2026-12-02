@@ -44,6 +44,10 @@
 #include "MSWriter.h"
 #include "MsColumnReader.h"
 #include "Predict.h"
+#include "PredictionGpuResources.h"
+#if defined(HAVE_GPU_SUPPORT)
+#include "common/FastPredictBatcher.h"
+#endif
 #if defined(HAVE_LIBDIRAC) || defined(HAVE_LIBDIRAC_CUDA)
 #include "SagecalPredict.h"
 #endif
@@ -153,6 +157,29 @@ void DDECal::initializePredictSteps(const common::ParameterSet& parset,
   std::vector<std::vector<std::string>> directions =
       sky_model::MakeDirectionList(settings_.directions, settings_.source_db);
 
+#if !defined(HAVE_GPU_SUPPORT)
+  if (parset.getBool(prefix + "usegpuprediction", false)) {
+    aocommon::Logger::Warn
+        << "Setting '" << prefix
+        << "usegpuprediction' is ignored because DP3 was built without GPU "
+           "support (BUILD_WITH_CUDA=OFF).\n";
+  }
+#endif
+
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  std::shared_ptr<cu::Device> device;
+  std::shared_ptr<cu::Context> context;
+  if (!directions.empty() && !settings_.use_sagecal_predict &&
+      parset.getBool(prefix + "usefastpredict", true) &&
+      parset.getBool(prefix + "usegpuprediction", false)) {
+    const auto resources = GetPredictionGpuResources();
+    device = resources.first;
+    context = resources.second;
+    multi_predict_ =
+        std::make_shared<common::FastPredictBatcher>(device, context);
+  }
+#endif
+
   for (std::vector<std::string>& direction : directions) {
     if (settings_.use_sagecal_predict) {
 #if defined(HAVE_LIBDIRAC) || defined(HAVE_LIBDIRAC_CUDA)
@@ -165,7 +192,13 @@ void DDECal::initializePredictSteps(const common::ParameterSet& parset,
           "SAGECal support.");
 #endif
     } else {
-      steps_.push_back(std::make_shared<Predict>(parset, prefix, direction));
+      auto predict = std::make_shared<Predict>(parset, prefix, direction);
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+      if (device) {
+        predict->SetFastPredictBatcher(multi_predict_);
+      }
+#endif
+      steps_.push_back(std::move(predict));
     }
     setModelNextSteps(*steps_.back(), direction.front(), parset, prefix);
     direction_names_.push_back(prefix + direction.front());
@@ -1084,6 +1117,9 @@ void DDECal::doPrepare() {
     }
   }
   schaapcommon::RecursiveFor recursive_for;
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  common::FastPredictBatcher::Scope prediction_batch(multi_predict_.get());
+#endif
   if (use_serial_predict_loop) {
     std::atomic<size_t> next_direction{0};
     const size_t n_workers = std::min(n_outer_threads, steps_.size());
@@ -1125,6 +1161,10 @@ void DDECal::doPrepare() {
           *input_buffer, required_fields_[direction]));
     }
   }
+
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  prediction_batch.Flush();
+#endif
 
 #ifdef HAVE_CALIBRATION_AGGREGATION
   if (settings_.aggregate) {
