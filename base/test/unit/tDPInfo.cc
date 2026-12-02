@@ -133,9 +133,9 @@ BOOST_AUTO_TEST_CASE(set_array_info) {
 }
 
 BOOST_AUTO_TEST_CASE(set_observation_info) {
-  const casacore::String kTelescopeName("LOFAR");
-  const casacore::String kObserver("Henk");
-  const casacore::String kFieldName("M87");
+  const std::string kTelescopeName("LOFAR");
+  const std::string kObserver("Henk");
+  const std::string kFieldName("M87");
 
   DPInfo info;
   info.SetTelescopeName(kTelescopeName);
