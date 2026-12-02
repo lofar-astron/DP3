@@ -96,11 +96,10 @@ BOOST_FIXTURE_TEST_CASE(observation_table, WriterFixture) {
                            casacore::String(observation.telescope_name));
   TestScalarValueFromTable(obs_table, "OBSERVER",
                            casacore::String(observation.observer));
-  TestScalarValueFromTable(obs_table, "FLAG_ROW",
-                           casacore::Bool(observation.flag_row));
+  TestScalarValueFromTable(obs_table, "FLAG_ROW", bool(observation.flag_row));
   TestScalarValueFromTable(obs_table,
                            observation.telescope_name + "_FLAG_WINDOW_SIZE",
-                           casacore::Int(observation.flag_window_size));
+                           int(observation.flag_window_size));
   TestScalarValueFromTable(obs_table, "PROJECT",
                            casacore::String(observation.project));
   TestScalarValueFromTable(obs_table, "RELEASE_DATE",
@@ -150,7 +149,7 @@ BOOST_FIXTURE_TEST_CASE(antenna_table, WriterFixture) {
     TestScalarValueFromTable(antenna_table, "DISH_DIAMETER",
                              double(antennas[idx].diameter), idx);
     TestScalarValueFromTable(antenna_table, "FLAG_ROW",
-                             casacore::Bool(antennas[idx].flag), idx);
+                             bool(antennas[idx].flag), idx);
 
     std::vector<double> stored_positions =
         GetArrayColumnFromTable<double>(antenna_table, "POSITION", idx);
@@ -191,12 +190,12 @@ BOOST_FIXTURE_TEST_CASE(write_band_info, WriterFixture) {
   casacore::Table window_table = ms.spectralWindow();
   BOOST_CHECK_EQUAL(window_table.nrow(), 1);
 
-  TestScalarValueFromTable(window_table, "NUM_CHAN", casacore::Int(kNChannels));
+  TestScalarValueFromTable(window_table, "NUM_CHAN", int(kNChannels));
   TestScalarValueFromTable(window_table, "NAME", casacore::String(kBandName));
   TestScalarValueFromTable(window_table, "REF_FREQUENCY",
                            double(kReferenceFrequency));
   TestScalarValueFromTable(window_table, "TOTAL_BANDWIDTH", double(kBandwidth));
-  TestScalarValueFromTable(window_table, "FLAG_ROW", casacore::Bool(kFlag));
+  TestScalarValueFromTable(window_table, "FLAG_ROW", bool(kFlag));
 
   std::vector<double> channels_frequencies =
       GetArrayColumnFromTable<double>(window_table, "CHAN_FREQ");
@@ -229,9 +228,8 @@ BOOST_FIXTURE_TEST_CASE(polarization, WriterFixture) {
 
   casacore::MeasurementSet ms(writer.GetPath());
   casacore::Table pol_table = ms.polarization();
-  TestScalarValueFromTable(pol_table, "FLAG_ROW", casacore::Bool(kFlag));
-  TestScalarValueFromTable(pol_table, "NUM_CORR",
-                           casacore::Int(kNCorrelations));
+  TestScalarValueFromTable(pol_table, "FLAG_ROW", bool(kFlag));
+  TestScalarValueFromTable(pol_table, "NUM_CORR", int(kNCorrelations));
 }
 
 BOOST_FIXTURE_TEST_CASE(source, WriterFixture) {
@@ -253,18 +251,16 @@ BOOST_FIXTURE_TEST_CASE(source, WriterFixture) {
 
   casacore::MeasurementSet ms(writer.GetPath());
   casacore::Table source_table = ms.source();
-  TestScalarValueFromTable(source_table, "SOURCE_ID",
-                           casacore::Int(sinfo.source_id));
+  TestScalarValueFromTable(source_table, "SOURCE_ID", int(sinfo.source_id));
   TestScalarValueFromTable(source_table, "TIME", double(sinfo.time));
   TestScalarValueFromTable(source_table, "INTERVAL", double(sinfo.interval));
   TestScalarValueFromTable(source_table, "SPECTRAL_WINDOW_ID",
-                           casacore::Int(sinfo.spectral_window_id));
-  TestScalarValueFromTable(source_table, "NUM_LINES",
-                           casacore::Int(sinfo.num_lines));
+                           int(sinfo.spectral_window_id));
+  TestScalarValueFromTable(source_table, "NUM_LINES", int(sinfo.num_lines));
   TestScalarValueFromTable(source_table, "NAME", casacore::String(sinfo.name));
   TestScalarValueFromTable(source_table, "CODE", casacore::String(sinfo.code));
   TestScalarValueFromTable(source_table, "CALIBRATION_GROUP",
-                           casacore::Int(sinfo.calibration_group));
+                           int(sinfo.calibration_group));
   std::vector<double> stored_direction =
       GetArrayColumnFromTable<double>(source_table, "DIRECTION");
   std::vector<double> stored_motion =
@@ -301,12 +297,9 @@ BOOST_FIXTURE_TEST_CASE(field, WriterFixture) {
   TestScalarValueFromTable(field_table, "NAME", casacore::String(finfo.name));
   TestScalarValueFromTable(field_table, "CODE", casacore::String(finfo.code));
   TestScalarValueFromTable(field_table, "TIME", double(finfo.time));
-  TestScalarValueFromTable(field_table, "NUM_POLY",
-                           casacore::Int(finfo.num_poly));
-  TestScalarValueFromTable(field_table, "SOURCE_ID",
-                           casacore::Int(finfo.source_id));
-  TestScalarValueFromTable(field_table, "FLAG_ROW",
-                           casacore::Bool(finfo.flag_row));
+  TestScalarValueFromTable(field_table, "NUM_POLY", int(finfo.num_poly));
+  TestScalarValueFromTable(field_table, "SOURCE_ID", int(finfo.source_id));
+  TestScalarValueFromTable(field_table, "FLAG_ROW", bool(finfo.flag_row));
 
   std::vector<double> delay_pointing =
       GetArrayColumnFromTable<double>(field_table, "DELAY_DIR");
@@ -338,17 +331,19 @@ BOOST_FIXTURE_TEST_CASE(history, WriterFixture) {
   casacore::MeasurementSet ms(writer.GetPath());
   casacore::Table history_table = ms.history();
 
-  std::vector<casacore::String> params =
+  const std::vector<casacore::String> params =
       GetArrayColumnFromTable<casacore::String>(history_table, "APP_PARAMS");
-  std::vector<casacore::String> cli_command =
+  const std::vector<casacore::String> cli_command =
       GetArrayColumnFromTable<casacore::String>(history_table, "CLI_COMMAND");
 
   BOOST_REQUIRE_EQUAL(cli_command.size(), kCliCommandSize);
-  BOOST_CHECK_EQUAL(cli_command.back(), kCommandLineString);
+  BOOST_CHECK_EQUAL(std::string(cli_command.back()), kCommandLineString);
   TestScalarValueFromTable<casacore::String>(history_table, "APPLICATION",
                                              kApplication);
-  BOOST_CHECK_EQUAL_COLLECTIONS(kParams.begin(), kParams.end(), params.begin(),
-                                params.end());
+  std::vector<std::string> std_string_params(params.begin(), params.end());
+  BOOST_CHECK_EQUAL_COLLECTIONS(kParams.begin(), kParams.end(),
+                                std_string_params.begin(),
+                                std_string_params.end());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
