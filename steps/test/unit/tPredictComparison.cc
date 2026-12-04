@@ -5,10 +5,6 @@
 
 #include "steps/FastPredict.h"
 #include "steps/OnePredict.h"
-#ifdef HAVE_GPU_SUPPORT
-#include "common/FastPredictBatcher.h"
-#include "steps/PredictionGpuResources.h"
-#endif
 
 #include <array>
 #include <cmath>
@@ -16,7 +12,6 @@
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
-#include <aocommon/logger.h>
 
 #include "common/ParameterSet.h"
 #include "common/test/unit/fixtures/fDirectory.h"
@@ -154,65 +149,12 @@ BOOST_AUTO_TEST_CASE(gaussian_only_fast_vs_onepredict_difference) {
   const double max_abs_diff =
       ComputeMaxAbsDiff(one_buffer->GetData(), fast_buffer->GetData());
   Logger::Info << "Gaussian-only OnePredict vs FastPredict max abs diff: "
-               << max_abs_diff << '\n';
+               << max_abs_diff << std::endl;
 
   // Highlight current behavior: FastPredict and OnePredict diverge on this
   // Gaussian patch by more than pure floating-point epsilon.
   BOOST_TEST(max_abs_diff > 1.0e-7);
 }
-
-#ifdef HAVE_GPU_SUPPORT
-BOOST_AUTO_TEST_CASE(gaussian_only_gpu_vs_fastpredict) {
-  try {
-    cu::init();
-    if (cu::Device::getCount() == 0) {
-      BOOST_TEST_MESSAGE("Skipping GPU comparison: no CUDA device available");
-      return;
-    }
-  } catch (const cu::Error& error) {
-    if (static_cast<CUresult>(error) != CUDA_ERROR_NO_DEVICE) throw;
-    BOOST_TEST_MESSAGE("Skipping GPU comparison: no CUDA device available");
-    return;
-  }
-
-  dp3::common::ParameterSet parset;
-  parset.add("sourcedb", dp3::steps::test::kPredictSkyModel);
-  const std::vector<std::string> patterns{"0010.1+3045"};
-  auto cpu = std::make_shared<dp3::steps::FastPredict>(parset, "", patterns);
-  auto gpu = std::make_shared<dp3::steps::FastPredict>(parset, "", patterns);
-  auto cpu_result = std::make_shared<dp3::steps::ResultStep>();
-  auto gpu_result = std::make_shared<dp3::steps::ResultStep>();
-  cpu->setNextStep(cpu_result);
-  gpu->setNextStep(gpu_result);
-
-  const auto [device, context] = dp3::steps::GetPredictionGpuResources();
-  gpu->SetFastPredictBatcher(
-      std::make_shared<dp3::common::FastPredictBatcher>(device, context));
-  SetInfo(cpu);
-  SetInfo(gpu);
-  auto input = CreateBuffer(kStartTime * kInterval, kInterval, kNBaselines,
-                            kChannelCounts, 0.0f);
-  cpu->process(std::make_unique<dp3::base::DPBuffer>(*input));
-  gpu->process(std::move(input));
-
-  const auto cpu_buffer = cpu_result->take();
-  const auto gpu_buffer = gpu_result->take();
-  BOOST_REQUIRE(cpu_buffer);
-  BOOST_REQUIRE(gpu_buffer);
-  const auto& expected = cpu_buffer->GetData();
-  for (const auto value : gpu_buffer->GetData()) {
-    BOOST_REQUIRE(std::isfinite(value.real()));
-    BOOST_REQUIRE(std::isfinite(value.imag()));
-  }
-  double scale = 1.0;
-  for (const auto value : expected) {
-    scale = std::max(scale, static_cast<double>(std::abs(value)));
-  }
-  const double max_abs_diff =
-      ComputeMaxAbsDiff(expected, gpu_buffer->GetData());
-  BOOST_TEST(max_abs_diff <= 1.0e-4 * scale);
-}
-#endif
 
 BOOST_AUTO_TEST_SUITE_END()
 

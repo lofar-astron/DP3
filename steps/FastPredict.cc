@@ -2,10 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "FastPredict.h"
-#if defined(HAVE_GPU_SUPPORT)
-#include "common/FastPredictBatcher.h"
-#endif
-#include "ApplyBeam.h"
 
 #include <algorithm>
 #include <cassert>
@@ -225,12 +221,10 @@ void FastPredict::SetNumThreads(size_t num_threads) {
   n_threads_ = num_threads;
   if (predict_plan_exec_) {
     predict_plan_exec_->SetNumThreads(static_cast<int>(n_threads_));
-    UpdateParallelizationStrategy(n_threads_);
   }
 }
 
 void FastPredict::InitializePlan() {
-  ++plan_generation_;
   const size_t n_stations = getInfoOut().nantenna();
 
   station_uvw_.resize({n_stations, 3});
@@ -301,32 +295,11 @@ void FastPredict::InitializePlan() {
   const size_t num_threads = (n_threads_ == 0)
                                  ? available_threads
                                  : std::min(n_threads_, available_threads);
+  predict_plan_exec_ = std::make_unique<predict::PredictPlanExecCPU>(
+      predict_settings_, schaapcommon::ThreadPool::GetInstance(), num_threads,
+      false);
 
-#if defined(HAVE_GPU_SUPPORT)
-  if (multi_predict_ && CanBatch()) {
-    // Compatible endpoints share the coordinator's executor. Their settings,
-    // source collections and beam caches remain direction-local.
-    predict_plan_exec_.reset();
-  } else
-#endif
-  {
-#if defined(HAVE_GPU_SUPPORT)
-    if (multi_predict_) {
-      aocommon::Logger::Warn
-          << "FastPredict GPU does not support the requested geometry or "
-             "beam mode; using CPU prediction.\n";
-    }
-#endif
-    predict_plan_exec_ = std::make_unique<predict::PredictPlanExecCPU>(
-        predict_settings_, schaapcommon::ThreadPool::GetInstance(), num_threads,
-        false);
-  }
-
-#if defined(HAVE_GPU_SUPPORT)
-  assert(predict_plan_exec_ || (multi_predict_ && CanBatch()));
-#else
   assert(predict_plan_exec_);
-#endif
   // Initialize the sources
 
   point_sources_.Clear();
@@ -588,100 +561,41 @@ void FastPredict::showTimings(std::ostream& os, double duration) const {
 void FastPredict::CopyPredictBufferToData(
     base::DPBuffer::DataType& destination,
     const xt::xtensor<float, 4, xt::layout_type::row_major>& buffer) const {
-  CopyPredictBufferToData(destination, buffer.data(), buffer.shape());
-}
-
-void FastPredict::CopyPredictBufferToData(
-    base::DPBuffer::DataType& destination, const float* buffer,
-    const std::array<size_t, 4>& shape) const {
-  const size_t nstokes = shape[0];
-  const size_t nbaselines = shape[1];
-  const size_t nchannels = shape[3];
-  const size_t ncorr_out = destination.shape()[2];
-
-  const size_t baseline_stride = 2 * nchannels;
-  const size_t stokes_stride = nbaselines * baseline_stride;
-
-  std::complex<float>* out = destination.data();
+  const size_t nstokes = buffer.shape()[0];
+  const size_t nbaselines = buffer.shape()[1];
+  const size_t nchannels = buffer.shape()[3];
 
   if (stokes_i_only_) {
+    const size_t ncorr_out = getInfoOut().ncorr();
     for (size_t bl = 0; bl < nbaselines; ++bl) {
-      const float* real = buffer + bl * baseline_stride;
-      const float* imag = real + nchannels;
-
-      std::complex<float>* dst = out + bl * nchannels * ncorr_out;
-
       for (size_t ch = 0; ch < nchannels; ++ch) {
-        const std::complex<float> value(real[ch], imag[ch]);
+        // In stokes-I-only mode the predict buffer contains a single stokes
+        // plane. Duplicate that value to the parallel-hand correlations.
+        // First correlation (index 0)
+        destination(bl, ch, 0) =
+            std::complex<float>(static_cast<float>(buffer(0, bl, 0, ch)),
+                                static_cast<float>(buffer(0, bl, 1, ch)));
 
-        dst[0] = value;
-        if (ncorr_out > 1) {
-          std::fill(dst + 1, dst + ncorr_out - 1, std::complex<float>{});
-        }
-        dst[ncorr_out - 1] = value;
-
-        dst += ncorr_out;
+        // Last correlation (index ncorr_out - 1)
+        destination(bl, ch, ncorr_out - 1) =
+            std::complex<float>(static_cast<float>(buffer(0, bl, 0, ch)),
+                                static_cast<float>(buffer(0, bl, 1, ch)));
       }
     }
   } else {
-    for (size_t bl = 0; bl < nbaselines; ++bl) {
-      const size_t src_baseline = bl * baseline_stride;
-
-      std::complex<float>* dst = out + bl * nchannels * ncorr_out;
-
-      for (size_t ch = 0; ch < nchannels; ++ch) {
-        const size_t src_channel = src_baseline + ch;
-
-        for (size_t stoke = 0; stoke < nstokes; ++stoke) {
-          const size_t src = stoke * stokes_stride + src_channel;
-
-          dst[stoke] =
-              std::complex<float>(buffer[src], buffer[src + nchannels]);
+    for (size_t stoke = 0; stoke < nstokes; ++stoke) {
+      for (size_t bl = 0; bl < nbaselines; ++bl) {
+        for (size_t ch = 0; ch < nchannels; ++ch) {
+          destination(bl, ch, stoke) =
+              std::complex<float>(static_cast<float>(buffer(stoke, bl, 0, ch)),
+                                  static_cast<float>(buffer(stoke, bl, 1, ch)));
         }
-
-        dst += ncorr_out;
       }
     }
   }
 }
 
 bool FastPredict::process(std::unique_ptr<DPBuffer> buffer) {
-#if defined(HAVE_GPU_SUPPORT)
-  if (multi_predict_ && CanBatch()) {
-    multi_predict_->Submit(*this, std::move(buffer));
-    return false;
-  }
-#endif
-  return ProcessBuffer(std::move(buffer));
-}
-
-bool FastPredict::CanBatch() const {
-  return !moving_phase_ref_ && !use_local_frame_ &&
-         (!apply_beam_ || beam_mode_ == everybeam::BeamMode::kArrayFactor);
-}
-
-void FastPredict::PrepareGeometry(const DPBuffer& buffer) {
-  base::SplitUvw(uvw_split_index_, baselines_, buffer.GetUvw(), station_uvw_);
-  predict_settings_.uvw = station_uvw_;
-  if (predict_plan_exec_) predict_plan_exec_->GetPlan().uvw = station_uvw_;
-  const double time = buffer.GetTime();
-  const bool need_meas_converter_update = moving_phase_ref_ || use_local_frame_;
-  if (need_meas_converter_update) {
-    meas_frame_.resetEpoch(MEpoch(MVEpoch(time / 86400), MEpoch::UTC));
-  }
-  if (moving_phase_ref_) {
-    assert(!use_local_frame_);
-    MDirection dirJ2000(
-        MDirection::Convert(getInfoOut().phaseCenter(),
-                            MDirection::Ref(MDirection::J2000, meas_frame_))());
-    Quantum<casacore::Vector<double>> angles = dirJ2000.getAngle();
-    phase_ref_ =
-        base::Direction(angles.getBaseValue()[0], angles.getBaseValue()[1]);
-  }
-}
-
-bool FastPredict::ProcessBuffer(std::unique_ptr<DPBuffer> buffer,
-                                const float* const model) {
   StepProcessingStart();
   timer_.start();
 
@@ -690,8 +604,30 @@ bool FastPredict::ProcessBuffer(std::unique_ptr<DPBuffer> buffer,
   const size_t nCh = getInfoOut().nchan();
   const size_t nCr = getInfoOut().ncorr();
 
-  const double time = buffer->GetTime();
-  if (!model) PrepareGeometry(*buffer);
+  base::SplitUvw(uvw_split_index_, baselines_, buffer->GetUvw(), station_uvw_);
+  predict_plan_exec_->GetPlan().uvw = station_uvw_;
+
+  double time = buffer->GetTime();
+
+  // Convert coordinates every time slot if the phase reference is in a
+  // coordinate frame that is not fixed to J2000. For beam computations,
+  // this computation is done inside EveryBeam at the mid point of the
+  // beam evaluation interval.
+  const bool need_meas_converter_update = moving_phase_ref_ || use_local_frame_;
+  if (need_meas_converter_update) {
+    meas_frame_.resetEpoch(MEpoch(MVEpoch(time / 86400), MEpoch::UTC));
+  }
+
+  if (moving_phase_ref_) {
+    assert(!use_local_frame_);
+    // Convert phase reference to J2000
+    MDirection dirJ2000(
+        MDirection::Convert(getInfoOut().phaseCenter(),
+                            MDirection::Ref(MDirection::J2000, meas_frame_))());
+    Quantum<casacore::Vector<double>> angles = dirJ2000.getAngle();
+    phase_ref_ =
+        base::Direction(angles.getBaseValue()[0], angles.getBaseValue()[1]);
+  }
 
   // Take ownership of the input visibilities if we need them later.
   if (operation_ == Operation::kAdd || operation_ == Operation::kSubtract ||
@@ -705,14 +641,9 @@ bool FastPredict::ProcessBuffer(std::unique_ptr<DPBuffer> buffer,
   }
   DPBuffer::DataType& data = buffer->GetData(output_data_name_);
   data.resize({nBl, nCh, nCr});
+  data.fill(std::complex<float>(0.0, 0.0));
 
-  if (model) {
-    CopyPredictBufferToData(data, model,
-                            {predict_settings_.nstokes, nBl, N_COMPLEX, nCh});
-  } else {
-    data.fill(0.0);
-    RunPlan(data, time);
-  }
+  RunPlan(data, time);
 
   if (apply_cal_step_) {
     apply_cal_step_->process(std::move(buffer));
@@ -762,13 +693,32 @@ void FastPredict::RunPlan(base::DPBuffer::DataType& destination, double time) {
 
   xt::xtensor<float, 4, xt::layout_type::row_major>& simulator_data_new =
       predict_settings_.apply_beam ? patch_model_data_new : model_data_new;
-  PrepareBeam(time);
+  bool update_beam = false;
+  double beam_evaluation_time = time;
+  if (apply_beam_) {
+    const double time_since_beam_update = std::abs(time - previous_beam_time_);
+    update_beam = time_since_beam_update >= beam_evaluation_interval_;
+    if (update_beam) {
+      beam_evaluation_time = time + 0.5 * beam_evaluation_interval_;
+      previous_beam_time_ = time;
+
+      // FIXME: In case of a homogeneous telescope, nstations should not be set
+      // to one. Only the internal buffer should be sized accordingly.
+      // --> if (telescope.IsHomogeneous()) predict_settings_.nstations = 1;
+    }
+  }
+
+  // Propagate beam update state into predict so beam recomputation can be
+  // controlled consistently.
+  predict_plan_exec_->GetPlan().update_beam = update_beam;
 
   {
     const common::ScopedMicroSecondAccumulator scoped_time(predict_time_);
     if (predict_settings_.apply_beam) {
+      meas_frame_.resetEpoch(casacore::Quantity(beam_evaluation_time, "s"));
+      beam_response_plan_->beam_response.time = beam_evaluation_time;
       predict_.RunWithStrategy(
-          *predict_plan_exec_, beam_response_handler_cpu_, *beam_response_plan_,
+          *predict_plan_exec_, beam_response_handler_, *beam_response_plan_,
           point_sources_, gaussian_sources_, simulator_data_new,
           meas_converter_, predict::computation_strategy::XSIMD);
     } else {
@@ -782,36 +732,8 @@ void FastPredict::RunPlan(base::DPBuffer::DataType& destination, double time) {
   }
 
   global_data = simulator_data_new;
+
   CopyPredictBufferToData(destination, global_data);
-}
-
-void FastPredict::PrepareBeam(double time) {
-  bool update_beam = false;
-  double beam_evaluation_time = time;
-  if (apply_beam_) {
-    const double time_since_beam_update = std::abs(time - previous_beam_time_);
-    update_beam = beam_response_plan_->beam_cache.empty() ||
-                  time_since_beam_update >= beam_evaluation_interval_;
-    if (update_beam) {
-      beam_evaluation_time = time + 0.5 * beam_evaluation_interval_;
-      previous_beam_time_ = time;
-
-      // FIXME: In case of a homogeneous telescope, nstations should not be set
-      // to one. Only the internal buffer should be sized accordingly.
-      // --> if (telescope.IsHomogeneous()) predict_settings_.nstations = 1;
-    }
-  }
-
-  // Propagate beam update state into predict so beam recomputation can be
-  // controlled consistently.
-  predict_settings_.update_beam = update_beam;
-  if (predict_plan_exec_) {
-    predict_plan_exec_->GetPlan().update_beam = update_beam;
-  }
-  if (apply_beam_) {
-    meas_frame_.resetEpoch(casacore::Quantity(beam_evaluation_time, "s"));
-    beam_response_plan_->beam_response.time = beam_evaluation_time;
-  }
 }
 
 void FastPredict::finish() {

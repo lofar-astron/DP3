@@ -1,40 +1,14 @@
 # Copyright (C) 2021 ASTRON (Netherlands Institute for Radio Astronomy)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import ctypes
 import os
 import subprocess
 from subprocess import Popen, check_call, check_output, run
 
 import pytest
-from testconfig import DP3EXE, HAVE_GPU_PREDICTION, TAQLEXE
+from testconfig import DP3EXE, TAQLEXE
 
 COMMON_DP3_ARGUMENTS = ["checkparset=1", "numthreads=1"]
-
-
-@pytest.fixture(params=[False, True], ids=["cpu", "gpu"])
-def use_gpu_prediction(request):
-    if not request.param:
-        return False
-    if not HAVE_GPU_PREDICTION:
-        pytest.skip("GPU prediction was not built")
-
-    try:
-        cuda = ctypes.CDLL("libcuda.so.1")
-    except OSError:
-        pytest.skip("CUDA driver is unavailable")
-
-    # Query the driver directly so the probe honors CUDA_VISIBLE_DEVICES.
-    status = cuda.cuInit(0)
-    if status != 0:
-        pytest.skip(f"CUDA is unavailable (cuInit returned {status})")
-    count = ctypes.c_int()
-    status = cuda.cuDeviceGetCount(ctypes.byref(count))
-    if status != 0:
-        pytest.skip(f"CUDA device query failed (error {status})")
-    if count.value == 0:
-        pytest.skip("No CUDA device is visible")
-    return True
 
 
 def assert_taql(command, expected_rows=0):
@@ -97,15 +71,6 @@ def run_dp3(arguments, must_fail=False):
             output=result.stdout,
         )
     return result.stdout
-
-
-def run_dp3_with_gpu(arguments, use_gpu_prediction, step="ddecal"):
-    if use_gpu_prediction:
-        arguments = arguments + [
-            f"{step}.usegpuprediction=true",
-            "verbosity=verbose",
-        ]
-    output = run_dp3(arguments)
 
 
 def spawn_dp3(arguments):

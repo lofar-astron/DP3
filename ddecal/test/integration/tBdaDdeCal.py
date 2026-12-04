@@ -11,14 +11,7 @@ import pytest
 sys.path.append(".")
 
 import testconfig as tcf
-from utils import (
-    assert_taql,
-    run_dp3,
-    run_dp3_with_gpu,
-    run_in_tmp_path,
-    untar,
-    use_gpu_prediction,
-)
+from utils import assert_taql, run_dp3, run_in_tmp_path, untar
 
 """
 Script can be invoked in two ways:
@@ -115,7 +108,7 @@ def create_corrupted_data_from_regular():
     check_call([tcf.TAQLEXE, "update corrupted.MS set WEIGHT_SPECTRUM=1"])
 
 
-def test_only_predict(sky_model_filename, use_gpu_prediction):
+def test_only_predict(sky_model_filename):
     """Test that the right patches are summed with predict_only"""
 
     common_args = [
@@ -128,7 +121,7 @@ def test_only_predict(sky_model_filename, use_gpu_prediction):
         f"predict.sourcedb={sky_model_filename}",
     ]
 
-    run_dp3_with_gpu(
+    run_dp3(
         [
             "msout=BDADDECal_onlypredict.MS",
             "steps=[ddecal]",
@@ -136,8 +129,7 @@ def test_only_predict(sky_model_filename, use_gpu_prediction):
             "ddecal.directions=[[center, dec_off],[ra_off],[radec_off]]",
             f"ddecal.sourcedb={sky_model_filename}",
         ]
-        + common_args,
-        use_gpu_prediction,
+        + common_args
     )
 
     run_dp3(
@@ -187,12 +179,10 @@ def test_only_predict(sky_model_filename, use_gpu_prediction):
     assert_taql(taql_check_weights)
 
 
-def test_uvwflagger(
-    sky_model_filename, create_corrupted_data_from_regular, use_gpu_prediction
-):
+def test_uvwflagger(sky_model_filename, create_corrupted_data_from_regular):
     """Test that uvwflagger settings lead to the right amount of NaNs in the solution file"""
 
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "msout=out.MS",
@@ -204,8 +194,7 @@ def test_uvwflagger(
             "ddecal.solint=2",
             "ddecal.nchan=10",
             "ddecal.uvlambdamin=12000.0",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     import h5py  # Don't import h5py when pytest is only collecting tests.
@@ -315,11 +304,9 @@ def test_caltype(
         assert phase.attrs["AXES"] == b"time,ant,dir,freq"
 
 
-def test_subtract(
-    sky_model_filename, create_corrupted_data, use_gpu_prediction
-):
+def test_subtract(sky_model_filename, create_corrupted_data):
     """Test subtraction"""
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin=corrupted.MS",
             "msout=out.MS",
@@ -332,8 +319,7 @@ def test_subtract(
             "ddecal.solint=2",
             "ddecal.nchan=8",
             "ddecal.subtract=true",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     residual = float(
@@ -381,9 +367,9 @@ def test_invalid_input(sky_model_filename):
         run_dp3(["ddecal.solint=2", "ddecal.nchan=1"] + common_args)
 
 
-def test_reuse_model_data(sky_model_filename, use_gpu_prediction):
+def test_reuse_model_data(sky_model_filename):
     # Apply ddecal directly and generate reference output.
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "steps=[ddecal]",
@@ -394,8 +380,7 @@ def test_reuse_model_data(sky_model_filename, use_gpu_prediction):
             "ddecal.solint=2",
             "ddecal.nchan=10",
             "msout=ref.ms",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     # Run ddecal twice where the second ddecal reuses model data.
