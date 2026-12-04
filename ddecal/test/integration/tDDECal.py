@@ -18,10 +18,8 @@ from utils import (
     COMMON_DP3_ARGUMENTS,
     assert_taql,
     run_dp3,
-    run_dp3_with_gpu,
     run_in_tmp_path,
     untar,
-    use_gpu_prediction,
 )
 
 """
@@ -140,11 +138,7 @@ def test_modeldata_different_shape(copy_data_to_model_data):
 )
 @pytest.mark.parametrize("solint", [0, 1, 2, 4])
 @pytest.mark.parametrize("nchan", [1, 2, 5])
-@pytest.mark.parametrize(
-    "use_gpu_prediction", [False, True], ids=["cpu", "gpu"], indirect=True
-)
 def test(
-    use_gpu_prediction,
     create_corrupted_visibilities,
     copy_data_to_model_data,
     caltype,
@@ -152,7 +146,7 @@ def test(
     nchan,
 ):
     # Subtract corrupted visibilities using multiple predict steps
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "msout=.",
@@ -163,8 +157,7 @@ def test(
             "ddecal.directions=[[center,dec_off],[ra_off],[radec_off]]",
             "ddecal.h5parm=instrument.h5",
             f"ddecal.mode={caltype}",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     # Calibrate on the original sources, caltype=$caltype
@@ -203,22 +196,13 @@ def test(
 
 
 @pytest.mark.parametrize(
-    "solutions_per_direction,use_gpu_prediction",
-    [
-        pytest.param([1, 1, 1], False, id="uniform-1-cpu"),
-        pytest.param([1, 3, 6], False, id="mixed-cpu"),
-        pytest.param([3, 3, 3], False, id="uniform-3-cpu"),
-        pytest.param([6, 6, 6], False, id="uniform-6-cpu"),
-        pytest.param([1, 3, 6], True, id="mixed-gpu"),
-    ],
-    indirect=["use_gpu_prediction"],
+    "solutions_per_direction", [[1, 1, 1], [1, 3, 6], [3, 3, 3], [6, 6, 6]]
 )
 @pytest.mark.parametrize(
     "caltype",
     ["scalaramplitude", "scalar"],
 )
 def test_calibration_with_dd_intervals(
-    use_gpu_prediction,
     create_corrupted_visibilities,
     copy_data_to_model_data,
     solutions_per_direction,
@@ -230,7 +214,7 @@ def test_calibration_with_dd_intervals(
     sol_int = 6
     n_timeslots_in_ms = 6
 
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "msout=.",
@@ -243,8 +227,7 @@ def test_calibration_with_dd_intervals(
             f"ddecal.mode={caltype}",
             "ddecal.solveralgorithm=directioniterative",
             f"ddecal.solutions_per_direction={solutions_per_direction}",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     # Verify that he values in instrument.h5 are close to the values in instrumentcorrupted.h5
@@ -530,7 +513,7 @@ def test_h5parm_predict():
     assert_taql(taql_command)
 
 
-def test_oneapplycal_from_buffer(use_gpu_prediction):
+def test_oneapplycal_from_buffer():
 
     # Apply ddecal and oneapplycal sequentially
     run_dp3(
@@ -559,7 +542,7 @@ def test_oneapplycal_from_buffer(use_gpu_prediction):
     )
 
     # DDECal and immediate application
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "steps=[ddecal,applycal]",
@@ -570,8 +553,7 @@ def test_oneapplycal_from_buffer(use_gpu_prediction):
             "msout=.",
             "msout.datacolumn=DATA_NEW_BUF",
             "applycal.parmdb=",
-        ],
-        use_gpu_prediction,
+        ]
     )
 
     # echo "Check that h5parmpredict creates the same output as multiple predict steps"
@@ -809,7 +791,7 @@ def test_modelnextsteps(copy_data_to_model_data):
         )
 
 
-def test_bda_constraints(use_gpu_prediction):
+def test_bda_constraints():
     common_test_arguments = [
         f"msin={MSIN}",
         "msout.overwrite=true",
@@ -832,7 +814,7 @@ def test_bda_constraints(use_gpu_prediction):
         "solve.tolerance=0.005",
     ]
 
-    run_dp3_with_gpu(
+    run_dp3(
         [
             "msout=tmp_bda.ms",
             "steps=[avg,solve]",
@@ -842,9 +824,7 @@ def test_bda_constraints(use_gpu_prediction):
             "avg.maxinterval=37",
             "solve.h5parm=test_bda.h5parm",
         ]
-        + common_test_arguments,
-        use_gpu_prediction,
-        step="solve",
+        + common_test_arguments
     )
 
     run_dp3(
@@ -1326,7 +1306,7 @@ def test_extra_data_columns():
     )
 
 
-def test_reuse_model_data(use_gpu_prediction):
+def test_reuse_model_data():
     # Apply ddecal directly and generate reference output.
     run_dp3(
         [
@@ -1342,7 +1322,7 @@ def test_reuse_model_data(use_gpu_prediction):
     )
 
     # Run ddecal twice where the second ddecal reuses model data.
-    run_dp3_with_gpu(
+    run_dp3(
         [
             f"msin={MSIN}",
             "steps=[ddecal1,ddecal2]",
@@ -1355,9 +1335,7 @@ def test_reuse_model_data(use_gpu_prediction):
             "ddecal2.subtract=true",
             "msout=.",
             "msout.datacolumn=DATA_REUSE",
-        ],
-        use_gpu_prediction,
-        step="ddecal1",
+        ]
     )
 
     assert_taql(

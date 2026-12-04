@@ -8,7 +8,7 @@
 #include "ddecal/gain_solvers/FullJonesSolver.h"
 #include "ddecal/gain_solvers/HybridSolver.h"
 #include "ddecal/gain_solvers/IterativeDiagonalSolver.h"
-#if defined(HAVE_GPU_SUPPORT)
+#if defined(HAVE_CUDA_SOLVER)
 #include "ddecal/gain_solvers/IterativeDiagonalSolverCuda.h"
 #endif
 #include "ddecal/gain_solvers/IterativeFullJonesSolver.h"
@@ -263,7 +263,7 @@ BOOST_FIXTURE_TEST_CASE(iterative_diagonal, SolverTester,
   TestIterativeDiagonal(*this, solver);
 }
 
-#if defined(HAVE_GPU_SUPPORT)
+#if defined(HAVE_CUDA_SOLVER)
 BOOST_FIXTURE_TEST_CASE(iterative_diagonal_cuda, SolverTester,
                         *boost::unit_test::label("slow")) {
   dp3::ddecal::IterativeDiagonalSolverCuda<aocommon::MC2x2F> solver;

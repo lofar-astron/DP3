@@ -40,19 +40,28 @@ else()
   add_definitions("-DMETADATA_COMPRESSION_DEFAULT=false")
 endif()
 
-option(BUILD_WITH_CUDA "Build with CUDA support" OFF)
+option(BUILD_WITH_CUDA "Build with CUDA support" FALSE)
 if(BUILD_WITH_CUDA)
   project(
     DP3
     VERSION ${DP3_VERSION}
     LANGUAGES CUDA CXX)
   set(CUDA_PROPAGATE_HOST_FLAGS FALSE)
-  add_definitions(-DHAVE_GPU_SUPPORT)
-  find_package(CUDAToolkit REQUIRED COMPONENTS cupti)
+  set(CMAKE_CUDA_ARCHITECTURES
+      "70"
+      CACHE STRING "Specify GPU architecture(s) to compile for")
+  add_definitions(-DHAVE_CUDA_SOLVER)
+  find_package(CUDAToolkit REQUIRED)
 
   # Necessary to find the cuda.h file in iterativediagonalsolver as a result of resolving SolverFactory
   include_directories(${CUDAToolkit_INCLUDE_DIRS})
-  include(CMake/FindCudawrappers.cmake)
+
+  include(FetchContent)
+  FetchContent_Declare(
+    cudawrappers
+    GIT_REPOSITORY https://github.com/nlesc-recruit/cudawrappers.git
+    GIT_TAG 0.9.0)
+  FetchContent_MakeAvailable(cudawrappers)
 
 else()
   project(
@@ -408,8 +417,6 @@ if(USE_FAST_PREDICT)
   add_definitions(-DUSE_FAST_PREDICT)
 
   set(PREDICT_PORTABLE ${PORTABLE})
-  # Build FastPredict with GPU support when BUILD_WITH_CUDA is set.
-  set(PREDICT_BUILD_GPU ${BUILD_WITH_CUDA})
   add_subdirectory(${CMAKE_SOURCE_DIR}/external/predict)
   include_directories(${CMAKE_SOURCE_DIR}/external/predict/include)
 endif()
@@ -508,8 +515,6 @@ endif()
 
 if(BUILD_WITH_CUDA)
   target_link_libraries(DDECal cudawrappers::cu)
-  target_include_directories(DDECal PRIVATE ${CUDAToolkit_CUPTI_INCLUDE_DIR})
-  target_link_libraries(DDECal CUDA::cupti)
   # The cudasolvers library is built as static for two reasons
   # 1) if built as an object the kernel simbol is not exported propery by
   # the cuda ecosystem
@@ -529,11 +534,12 @@ if(BUILD_WITH_CUDA)
             -dc
             >)
 
-  target_link_libraries(CudaSolvers PUBLIC cudawrappers::cu cudawrappers::nvtx
+  target_link_libraries(CudaSolvers PUBLIC cudawrappers::cu CUDA::nvToolsExt
                                            CUDA::cudart_static xsimd xtensor)
   set_target_properties(
     CudaSolvers
-    PROPERTIES CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    PROPERTIES CUDA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES}
+               CUDA_RESOLVE_DEVICE_SYMBOLS ON
                CUDA_SEPARABLE_COMPILATION ON
                POSITION_INDEPENDENT_CODE ON
                RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build")
@@ -595,7 +601,6 @@ add_library(
   steps/DummyStep.cc
   steps/DynSpec.cc
   $<$<BOOL:${USE_FAST_PREDICT}>:steps/FastPredict.cc>
-  $<$<AND:$<BOOL:${USE_FAST_PREDICT}>,$<BOOL:${BUILD_WITH_CUDA}>>:common/FastPredictBatcher.cc>
   steps/Filter.cc
   steps/FlagTransfer.cc
   steps/GainCal.cc
@@ -632,15 +637,8 @@ add_library(
   steps/Upsample.cc
   steps/UVWFlagger.cc
   steps/WGridderPredict.cc)
-target_link_libraries(DP3_OBJ PRIVATE xsimd xtensor xtensor-blas
-                                      $<$<BOOL:${USE_FAST_PREDICT}>:predict>)
-
-if(BUILD_WITH_CUDA)
-  # base/DP3.cc includes steps/BdaDdeCal.h, which pulls in cudawrappers/cu.hpp
-  # when HAVE_GPU_SUPPORT is set. When USE_FAST_PREDICT is OFF the predict
-  # target that propagated cudawrappers is not linked, so add it directly.
-  target_link_libraries(DP3_OBJ PRIVATE cudawrappers::cu)
-endif()
+target_link_libraries(DP3_OBJ xsimd xtensor xtensor-blas
+                      $<$<BOOL:${USE_FAST_PREDICT}>:predict>)
 
 add_library(
   ParmDB OBJECT
@@ -757,21 +755,15 @@ if(ENABLE_TRACY_PROFILING)
   FetchContent_Declare(
     tracy
     GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-    GIT_TAG v0.14.1
+    GIT_TAG v0.14.0
     GIT_SHALLOW TRUE
     GIT_PROGRESS TRUE)
 
   FetchContent_MakeAvailable(tracy)
-  target_link_libraries(DP3_OBJ PUBLIC TracyClient)
+  target_link_libraries(DP3_OBJ TracyClient)
 
-  target_compile_definitions(DP3_OBJ PUBLIC ENABLE_TRACY_PROFILING)
-  target_compile_definitions(DDECal PUBLIC ENABLE_TRACY_PROFILING)
-  target_link_libraries(DDECal TracyClient)
-
-  # BdaDdeCal.h includes tracy/TracyCUDA.hpp, which includes cupti.h
-  if(BUILD_WITH_CUDA)
-    target_include_directories(DP3_OBJ PRIVATE ${CUDAToolkit_CUPTI_INCLUDE_DIR})
-  endif()
+  target_compile_definitions(DP3_OBJ PRIVATE ENABLE_TRACY_PROFILING)
+  target_compile_definitions(DDECal PRIVATE ENABLE_TRACY_PROFILING)
 endif(ENABLE_TRACY_PROFILING)
 
 if(BUILD_TESTING)
@@ -876,7 +868,6 @@ if(BUILD_TESTING)
       steps/test/unit/tOnePredict.cc
       steps/test/unit/tPhaseShift.cc
       steps/test/unit/tPreFlagger.cc
-      steps/test/unit/tPredictComparison.cc
       steps/test/unit/tPSet.cc
       steps/test/unit/tScaleData.cc
       steps/test/unit/tScaleDataBDA.cc
@@ -1048,11 +1039,6 @@ if(BUILD_TESTING)
   function(add_python_tests)
     cmake_parse_arguments(ARG "ONE_CTEST_PER_SUBTEST" "" "" ${ARGN})
 
-    if(BUILD_WITH_CUDA AND USE_FAST_PREDICT)
-      set(HAVE_GPU_PREDICTION True)
-    else()
-      set(HAVE_GPU_PREDICTION False)
-    endif()
     configure_file(${CMAKE_SOURCE_DIR}/scripts/test/testconfig.py.in
                    testconfig.py)
     configure_file(${CMAKE_SOURCE_DIR}/scripts/test/utils.py utils.py COPYONLY)
