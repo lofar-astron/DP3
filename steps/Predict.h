@@ -11,7 +11,8 @@
 namespace dp3 {
 namespace common {
 class ParameterSet;
-}
+class FastPredictBatcher;
+}  // namespace common
 
 namespace steps {
 class BdaAverager;
@@ -88,6 +89,12 @@ class Predict : public ModelDataStep {
 
   /// Forwards inner thread budget to FastPredict when enabled.
   void SetNumThreads(size_t num_threads);
+
+  /// Attach shared execution while preserving the direction-specific chain.
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  void SetFastPredictBatcher(
+      std::shared_ptr<common::FastPredictBatcher> predictor);
+#endif
 
   bool UsesFastPredict() const { return use_fast_predict_; }
 

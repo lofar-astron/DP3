@@ -32,7 +32,8 @@
 namespace dp3 {
 namespace common {
 class ParameterSet;
-}
+class FastPredictBatcher;
+}  // namespace common
 
 namespace steps {
 
@@ -98,6 +99,13 @@ class FastPredict : public ModelDataStep {
   // Sets the thread budget for nested predict work.
   void SetNumThreads(size_t num_threads);
 
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  void SetFastPredictBatcher(
+      std::shared_ptr<common::FastPredictBatcher> predictor) {
+    multi_predict_ = std::move(predictor);
+  }
+#endif
+
   /// Process the data.
   /// It keeps the data.
   /// When processed, it invokes the process function of the next step.
@@ -124,6 +132,13 @@ class FastPredict : public ModelDataStep {
   base::Direction GetFirstDirection() const override;
 
  private:
+  friend class common::FastPredictBatcher;
+
+  bool CanBatch() const;
+  void PrepareGeometry(const base::DPBuffer& buffer);
+  void PrepareBeam(double time);
+  bool ProcessBuffer(std::unique_ptr<base::DPBuffer> buffer,
+                     const float* const model = nullptr);
   enum class Operation { kReplace, kAdd, kSubtract };
 
   /// The actual constructor
@@ -141,6 +156,10 @@ class FastPredict : public ModelDataStep {
   void CopyPredictBufferToData(
       base::DPBuffer::DataType& destination,
       const xt::xtensor<float, 4, xt::layout_type::row_major>& buffer) const;
+
+  void CopyPredictBufferToData(base::DPBuffer::DataType& destination,
+                               const float* buffer,
+                               const std::array<size_t, 4>& shape) const;
 
   void SetPhaseCentreWithoutFrame(const casacore::MDirection& direction);
 
@@ -199,7 +218,10 @@ class FastPredict : public ModelDataStep {
   predict::Predict predict_;
   std::unique_ptr<predict::PredictPlanExec> predict_plan_exec_;
   std::unique_ptr<predict::BeamResponsePlan> beam_response_plan_;
-  predict::BeamResponseHandler beam_response_handler_;
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  predict::BeamResponseHandlerGPU beam_response_handler_;
+#endif
+  predict::BeamResponseHandlerCPU beam_response_handler_cpu_;
   predict::PointSourceCollection point_sources_;
   predict::GaussianSourceCollection gaussian_sources_;
   std::string direction_str_;  ///< Definition of patches, to pass to applycal
@@ -231,9 +253,13 @@ class FastPredict : public ModelDataStep {
    */
   std::atomic<int64_t> predict_time_ = 0;
 
-  std::mutex* measures_mutex_;
   std::mutex mutex_;
   size_t n_threads_ = 0;
+
+#if defined(HAVE_GPU_SUPPORT)
+  std::shared_ptr<common::FastPredictBatcher> multi_predict_;
+#endif
+  size_t plan_generation_ = 0;
 
   static constexpr size_t N_COMPLEX =
       2;  ///< Number of complex components (real and imaginary)

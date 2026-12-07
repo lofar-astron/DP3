@@ -21,8 +21,8 @@ class IterativeDiagonalSolverCuda final : public SolverBase {
  public:
   IterativeDiagonalSolverCuda(bool keep_buffers = false);
   SolveResult Solve(const SolveData<VisMatrix>& data,
-                    std::vector<std::vector<DComplex>>& solutions, double time,
-                    std::ostream* stat_stream) override;
+                    std::vector<std::vector<DComplex>>& solutions,
+                    double time) override;
 
   size_t NSolutionPolarizations() const override { return 2; }
 
@@ -47,8 +47,7 @@ class IterativeDiagonalSolverCuda final : public SolverBase {
                       SolverBase::SolveResult& result,
                       std::vector<std::vector<DComplex>>& solutions,
                       SolutionSpan& next_solutions,
-                      std::vector<double>& step_magnitudes,
-                      std::ostream* stat_stream);
+                      std::vector<double>& step_magnitudes);
 
   /// If this variable if false gpu buffers are not initialized
   bool gpu_buffers_initialized_ = false;

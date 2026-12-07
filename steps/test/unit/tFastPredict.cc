@@ -395,20 +395,22 @@ BOOST_AUTO_TEST_CASE(full_beam_sparse_station_ids) {
 BOOST_FIXTURE_TEST_CASE(beam_time_consistency_with_array_factor,
                         BeamConsistencyFixture) {
   using BufferPtr = std::unique_ptr<dp3::base::DPBuffer>;
-  BufferPtr input =
-      CreateBuffer(kBeamTestTime, kInterval, kNBaselines, kChannelCounts, 1.0f);
+  for (double offset : {0.0, 60.0, 120.0, 180.0, 240.0}) {
+    BufferPtr input = CreateBuffer(kBeamTestTime + offset, kInterval,
+                                   kNBaselines, kChannelCounts, 1.0f);
 
-  one_predict->process(std::make_unique<dp3::base::DPBuffer>(*input));
-  fast_predict->process(std::make_unique<dp3::base::DPBuffer>(*input));
+    one_predict->process(std::make_unique<dp3::base::DPBuffer>(*input));
+    fast_predict->process(std::make_unique<dp3::base::DPBuffer>(*input));
 
-  BufferPtr one_output = one_result->take();
-  BufferPtr fast_output = fast_result->take();
+    BufferPtr one_output = one_result->take();
+    BufferPtr fast_output = fast_result->take();
 
-  const dp3::base::DPBuffer::DataType& one_data = one_output->GetData();
-  const dp3::base::DPBuffer::DataType& fast_data = fast_output->GetData();
+    const dp3::base::DPBuffer::DataType& one_data = one_output->GetData();
+    const dp3::base::DPBuffer::DataType& fast_data = fast_output->GetData();
 
-  for (std::size_t i = 0; i < one_data.size(); ++i) {
-    BOOST_CHECK_CLOSE(fast_data.data()[i], one_data.data()[i], 1.0e-4f);
+    for (std::size_t i = 0; i < one_data.size(); ++i) {
+      BOOST_CHECK_CLOSE(fast_data.data()[i], one_data.data()[i], 1.0e-4f);
+    }
   }
 }
 
