@@ -8,10 +8,10 @@
 #include <vector>
 
 #include <cuda_runtime.h>
-#include <nvToolsExt.h>
 
 #include <aocommon/matrix2x2.h>
 #include <aocommon/matrix2x2diag.h>
+#include <cudawrappers/nvtx.hpp>
 
 #include "kernels/IterativeDiagonal.h"
 
@@ -321,11 +321,9 @@ void IterativeDiagonalSolverCuda<VisMatrix>::PostProcessing(
     bool& has_converged, bool& constraints_satisfied, bool& done,
     SolverBase::SolveResult& result,
     std::vector<std::vector<std::complex<double>>>& solutions,
-    SolutionSpan& next_solutions, std::vector<double>& step_magnitudes,
-    std::ostream* stat_stream) {
-  constraints_satisfied =
-      ApplyConstraints(iteration, time, has_previously_converged, result,
-                       next_solutions, stat_stream);
+    SolutionSpan& next_solutions, std::vector<double>& step_magnitudes) {
+  constraints_satisfied = ApplyConstraints(
+      iteration, time, has_previously_converged, next_solutions);
 
   double avg_squared_diff;
   has_converged =
@@ -342,8 +340,7 @@ void IterativeDiagonalSolverCuda<VisMatrix>::PostProcessing(
 template <typename VisMatrix>
 SolverBase::SolveResult IterativeDiagonalSolverCuda<VisMatrix>::Solve(
     const SolveData<VisMatrix>& data,
-    std::vector<std::vector<DComplex>>& solutions, double time,
-    std::ostream* stat_stream) {
+    std::vector<std::vector<DComplex>>& solutions, double time) {
   PrepareConstraints();
   context_->setCurrent();
 
@@ -441,7 +438,7 @@ SolverBase::SolveResult IterativeDiagonalSolverCuda<VisMatrix>::Solve(
       // Start iteration (dtod copies and kernel execution only)
       PerformIteration<VisMatrix>(
           phase_only, step_size, channel_block_data, *execute_stream_,
-          NAntennas(), NSolutions(), NDirections(),
+          NAntennas(), NSubSolutions(), NDirections(),
           gpu_buffers_.solution_map[buffer_id],
           gpu_buffers_.solutions[buffer_id],
           gpu_buffers_.next_solutions[buffer_id],
@@ -476,7 +473,7 @@ SolverBase::SolveResult IterativeDiagonalSolverCuda<VisMatrix>::Solve(
     nvtxRangeId_t nvtx_range_cpu = nvtxRangeStart("CPU");
     PostProcessing(iteration, time, has_previously_converged, has_converged,
                    constraints_satisfied, done, result, solutions,
-                   next_solutions, step_magnitudes, stat_stream);
+                   next_solutions, step_magnitudes);
     nvtxRangeEnd(nvtx_range_cpu);
   } while (!done);
 

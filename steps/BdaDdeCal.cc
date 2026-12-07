@@ -13,6 +13,10 @@
 #include "BdaGroupPredict.h"
 #include "MsColumnReader.h"
 #include "Predict.h"
+#include "PredictionGpuResources.h"
+#if defined(HAVE_GPU_SUPPORT)
+#include "common/FastPredictBatcher.h"
+#endif
 
 #include "base/DP3.h"
 #include "base/Version.h"
@@ -120,13 +124,46 @@ void BdaDdeCal::InitializePredictSteps(const common::ParameterSet& parset,
 
   const bool bda_group_predict = parset.getBool(prefix + "grouppredict", false);
 
+#if !defined(HAVE_GPU_SUPPORT)
+  if (parset.getBool(prefix + "usegpuprediction", false)) {
+    aocommon::Logger::Warn
+        << "Setting '" << prefix
+        << "usegpuprediction' is ignored because DP3 was built without GPU "
+           "support (BUILD_WITH_CUDA=OFF).\n";
+  }
+#endif
+
+#ifdef USE_FAST_PREDICT
+  if (!directions.empty() && !bda_group_predict &&
+      parset.getBool(prefix + "usefastpredict", true) &&
+      parset.getBool(prefix + "usegpuprediction", false)) {
+#if defined(HAVE_GPU_SUPPORT)
+    const auto resources = GetPredictionGpuResources();
+    device_ = resources.first;
+    context_ = resources.second;
+    multi_predict_ =
+        std::make_shared<common::FastPredictBatcher>(device_, context_);
+
+#if defined(ENABLE_TRACY_PROFILING)
+    tracy_cuda_ctx_ = TracyCUDAContext();
+    TracyCUDAContextName(tracy_cuda_ctx_, "CUDA", 4);
+    TracyCUDAStartProfiling(tracy_cuda_ctx_);
+#endif
+#endif
+  }
+#endif
+
   for (const std::vector<std::string>& direction : directions) {
     if (bda_group_predict) {
       steps_.push_back(
           std::make_shared<BdaGroupPredict>(parset, prefix, direction));
     } else {
-      steps_.push_back(std::make_shared<Predict>(parset, prefix, direction,
-                                                 Step::MsType::kBda));
+      auto predict = std::make_shared<Predict>(parset, prefix, direction,
+                                               Step::MsType::kBda);
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+      predict->SetFastPredictBatcher(multi_predict_);
+#endif
+      steps_.push_back(predict);
     }
     result_steps_.push_back(std::make_shared<BDAResultStep>());
     steps_.back()->setNextStep(result_steps_.back());
@@ -436,6 +473,9 @@ bool BdaDdeCal::process(std::unique_ptr<base::BdaBuffer> buffer) {
   aocommon::Logger::Debug
       << "Acquiring one timestep of model data for DDECal.\n";
 
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  common::FastPredictBatcher::Scope prediction_batch(multi_predict_.get());
+#endif
   if (use_serial_predict_loop) {
     schaapcommon::RecursiveFor recursive_for;
     std::atomic<size_t> next_direction{0};
@@ -457,6 +497,10 @@ bool BdaDdeCal::process(std::unique_ptr<base::BdaBuffer> buffer) {
       step->process(std::make_unique<BdaBuffer>(*buffer, common::Fields()));
     }
   }
+
+#if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
+  prediction_batch.Flush();
+#endif
 
   predict_timer_.stop();
 
