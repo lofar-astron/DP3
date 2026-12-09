@@ -451,6 +451,7 @@ add_library(
   common/Fields.cc
   common/Memory.cc
   common/NodeDesc.cc
+  common/NpzWriter.cc
   common/ParameterRecord.cc
   common/ParameterSet.cc
   common/ParameterSetImpl.cc
@@ -591,6 +592,7 @@ add_library(
   steps/Clipper.cc
   steps/Combine.cc
   steps/Counter.cc
+  steps/CrossHandPhaseCal.cc
   steps/Demixer.cc
   steps/DummyStep.cc
   steps/DynSpec.cc
@@ -801,6 +803,7 @@ if(BUILD_TESTING)
       common/test/unit/tFields.cc
       common/test/unit/tMedian.cc
       common/test/unit/tMemory.cc
+      common/test/unit/tNpzWriter.cc
       common/test/unit/tPhaseLineFitter.cc
       common/test/unit/tProximityClustering.cc
       common/test/unit/tStringTools.cc

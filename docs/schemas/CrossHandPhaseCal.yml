@@ -1,0 +1,52 @@
+description: >-
+  Solve the cross-hand phase, with one solution per time and frequency cell.
+  The solver will find one common cross hand phase per solution interval
+  and frequency block, in which all antennas have the same solution.
+  The data are passed through unchanged. Solutions are written to an H5Parm
+  phase000 table. An optional NumPy archive contains the accumulated sums.
+inputs:
+  type:
+    type: string
+    doc: Case-insensitive step type; must be 'cross_hand_phase_cal'.
+  h5parm:
+    type: string
+    doc: >-
+      Required output H5Parm filename. An existing file is overwritten; the
+      solved phase table is named phase000 in solset sol000.
+  numpyfilename:
+    type: string
+    default: "\"\""
+    doc: >-
+      Optional output filename for the NumPy archive (.npz) containing the
+      accumulated sums and weights. An empty value disables writing the file. The
+      filename is used as given, including any extension. An existing file will be
+      overwritten.
+  mode:
+    type: enum
+    symbols: model, nullv
+    default: model
+    doc: >-
+      In model mode, solve from the cross-hands in the data and model column.
+      In nullv mode, assume Stokes V is zero and solve half the XY/YX phase
+      difference; this mode requires linear feeds.
+  modelcolumn:
+    type: string
+    default: MODEL_DATA
+    doc: >-
+      Measurement Set column containing model visibilities, used only in model
+      mode. Put CrossHandPhaseCal after gain calibration and before any step
+      that changes the time or channel axes. Channel selection on input is
+      supported. When combining multiple input Measurement Sets, include this
+      column in ``msin.extradatacolumns`` (for example,
+      ``msin.extradatacolumns=[MODEL_DATA]``) so the model channels are combined
+      in the same order as the data.
+  solint:
+    type: int
+    default: 0
+    doc: >-
+      Number of input time slots per solution. Zero or a negative value uses
+      the whole observation.
+  nchan:
+    type: int
+    default: 1
+    doc: Number of adjacent channels per frequency solution; values below 1 use 1.
