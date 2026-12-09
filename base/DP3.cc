@@ -38,6 +38,7 @@
 #include "steps/Clipper.h"
 #include "steps/Combine.h"
 #include "steps/Counter.h"
+#include "steps/CrossHandPhaseCal.h"
 #include "steps/DDECal.h"
 #include "steps/DynSpec.h"
 #include "steps/Demixer.h"
@@ -250,6 +251,8 @@ std::shared_ptr<Step> MakeSingleStep(const std::string& type,
     step = std::make_shared<steps::H5ParmPredict>(parset, prefix);
   } else if (type == "gaincal" || type == "calibrate") {
     step = std::make_shared<steps::GainCal>(parset, prefix);
+  } else if (type == "cross_hand_phase_cal") {
+    step = std::make_shared<steps::CrossHandPhaseCal>(parset, prefix);
   } else if (type == "python" || type == "pythondppp") {
     step = pythondp3::PyStep::create_instance(parset, prefix);
   } else if (type == "split" || type == "explode") {

@@ -10,6 +10,7 @@ add_python_tests(
   tClipper
   tColumnReader
   tCombine
+  tCrossHandPhaseCal
   tTransfer
   tDemix
   tFilter
