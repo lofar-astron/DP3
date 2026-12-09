@@ -11,7 +11,9 @@
 
 #include "base/DPBuffer.h"
 #include "base/DPInfo.h"
+#include "base/BdaBuffer.h"
 
+#include "common/Epsilon.h"
 #include "common/ParameterSet.h"
 #include "common/StringTools.h"
 
@@ -27,6 +29,9 @@
 #include <limits>
 #include <algorithm>
 #include <iomanip>
+#include <cmath>
+#include <mutex>
+#include <numeric>
 
 #include <boost/algorithm/string/case_conv.hpp>
 
@@ -42,7 +47,7 @@ std::mutex OneApplyCal::theirHDF5Mutex;
 OneApplyCal::OneApplyCal(const common::ParameterSet& parset,
                          const std::string& prefix,
                          const std::string& defaultPrefix, bool substep,
-                         std::string predictDirection)
+                         std::string predictDirection, MsType input_type)
     : itsName(prefix),
       itsParmDBName(parset.isDefined(prefix + "parmdb")
                         ? parset.getString(prefix + "parmdb")
@@ -65,7 +70,8 @@ OneApplyCal::OneApplyCal(const common::ParameterSet& parset,
       itsTimeStep(0),
       itsNCorr(0),
       itsLastTime(-1),
-      itsUseAP(false) {
+      itsUseAP(false),
+      ms_type_(input_type) {
   if (itsTimeSlotsPerParmUpdate == 0) {
     throw std::runtime_error("timeslotsperparmupdate must be > 0");
   }
@@ -354,10 +360,52 @@ void OneApplyCal::updateInfo(const DPInfo& infoIn) {
 
   itsFlagCounter.init(getInfoOut());
 
-  // Check that channels are evenly spaced
+  // Check that channels are evenly spaced. For BDA data, this also requires
+  // that all baselines have the same channel layout.
   if (!itsUseH5Parm && !getInfoOut().channelsAreRegular()) {
     throw std::runtime_error(
         "ApplyCal with parmdb requires evenly spaced channels.");
+  }
+
+  InitBdaChannelLayouts(getInfoOut());
+}
+
+void OneApplyCal::InitBdaChannelLayouts(const DPInfo& info) {
+  itsBdaLayoutFrequencies.clear();
+  itsBdaBaselineLayout.assign(info.nbaselines(), 0);
+  itsBdaJonesParameters.clear();
+  itsBdaWindow = -1;
+
+  if (info.BdaChanFreqs().empty()) {
+    // No channel info (yet).
+    itsBdaLayoutFrequencies.emplace_back();
+    return;
+  }
+
+  // Without BDA channels, all baselines share the same channels. A parmdb
+  // requires that too: updateInfo() verified with DPInfo::channelsAreRegular()
+  // that all baselines match baseline 0 within its tolerance, so use one
+  // shared layout for them.
+  if (!info.hasBDAChannels() || !itsUseH5Parm) {
+    itsBdaLayoutFrequencies.push_back(info.chanFreqs());
+    return;
+  }
+
+  // BdaAverager gives baselines with the same averaging factor equal
+  // frequencies, so the number of distinct layouts is small. Use the same
+  // tolerance as DPInfo::channelsAreRegular().
+  constexpr double kToleranceHz = 1.0;
+  for (std::size_t bl = 0; bl < info.nbaselines(); ++bl) {
+    const std::vector<double>& freqs = info.chanFreqs(bl);
+    const auto found = std::find_if(
+        itsBdaLayoutFrequencies.begin(), itsBdaLayoutFrequencies.end(),
+        [&freqs, &kToleranceHz](const std::vector<double>& layout) {
+          return common::EpsilonEqual(layout, freqs, kToleranceHz);
+        });
+    itsBdaBaselineLayout[bl] = found - itsBdaLayoutFrequencies.begin();
+    if (found == itsBdaLayoutFrequencies.end()) {
+      itsBdaLayoutFrequencies.push_back(freqs);
+    }
   }
 }
 
@@ -398,6 +446,220 @@ void OneApplyCal::showTimings(std::ostream& os, double duration) const {
   os << "  ";
   base::FlagCounter::showPerc1(os, itsTimer.getElapsed(), duration);
   os << " OneApplyCal " << itsName << '\n';
+}
+
+double OneApplyCal::BdaWindowStart(std::size_t window) const {
+  return getInfoOut().startTime() +
+         window * itsTimeSlotsPerParmUpdate * getInfoOut().timeInterval();
+}
+
+std::vector<double> OneApplyCal::BdaWindowTimes(std::size_t window) const {
+  const double interval = getInfoOut().timeInterval();
+  const double window_start = BdaWindowStart(window);
+  // Limit the last window to the end of the data.
+  const double data_end = getInfoOut().lastTime() + 0.5 * interval;
+  const size_t n_slots = std::clamp<size_t>(
+      static_cast<size_t>(
+          std::llround(std::max(0.0, (data_end - window_start) / interval))),
+      1, itsTimeSlotsPerParmUpdate);
+
+  std::vector<double> times(2 * n_slots);
+  for (size_t k = 0; k < times.size(); ++k) {
+    times[k] = window_start + k * 0.5 * interval;
+  }
+  return times;
+}
+
+void OneApplyCal::UpdateParmsBda(std::size_t window) {
+  const double half_interval = 0.5 * getInfoOut().timeInterval();
+  const std::vector<double> times = BdaWindowTimes(window);
+
+  itsBdaJonesParameters.clear();
+  if (!itsUseModelData) {
+    std::vector<std::unique_ptr<JonesParameters>>& per_layout =
+        itsBdaJonesParameters[""];
+    if (itsUseH5Parm) {
+      for (const std::vector<double>& freqs : itsBdaLayoutFrequencies) {
+        per_layout.push_back(MakeJonesParametersH5(freqs, times, itsDirection));
+      }
+    } else {
+      // InitBdaChannelLayouts() maps all baselines to one shared layout when
+      // using a parmdb.
+      if (itsBdaLayoutFrequencies.size() != 1) {
+        throw std::runtime_error(
+            "OneApplyCal: a parmdb requires that all baselines have the same "
+            "channels.");
+      }
+      // Cells of half a time slot, centred on 'times'.
+      const double domain_start = times.front() - 0.5 * half_interval;
+      const double domain_end = domain_start + times.size() * half_interval;
+      per_layout.push_back(MakeJonesParametersParmDB(domain_start, domain_end,
+                                                     half_interval, times));
+    }
+  } else {
+    const auto& direction_list = solution_tables_[0].GetStringAxis("dir");
+    for (const auto& [direction_name, direction] :
+         getInfoOut().GetDirections()) {
+      const std::optional<hsize_t> direction_index =
+          common::GetH5DirectionIndex(direction_list,
+                                      getDirectionPatch(direction_name));
+      if (!direction_index) {
+        throw std::runtime_error("Can't find direction with name " +
+                                 direction_name + " in h5 file");
+      }
+
+      std::vector<std::unique_ptr<JonesParameters>>& per_layout =
+          itsBdaJonesParameters[direction_name];
+      for (const std::vector<double>& freqs : itsBdaLayoutFrequencies) {
+        per_layout.push_back(
+            MakeJonesParametersH5(freqs, times, *direction_index));
+      }
+    }
+  }
+}
+
+bool OneApplyCal::process(std::unique_ptr<base::BdaBuffer> buffer) {
+  itsTimer.start();
+
+  if (!itsUseModelData && !itsParmDBOnDisk) {
+    throw std::runtime_error(
+        "OneApplyCal: reading solutions from the buffer is not supported for "
+        "BDA data. Specify a parmdb/h5parm file in the applycal step.");
+  }
+
+  const std::vector<base::BdaBuffer::Row>& rows = buffer->GetRows();
+  const double interval = getInfoOut().timeInterval();
+  const double start_time = getInfoOut().startTime();
+
+  if (!rows.empty() &&
+      (buffer->GetFlags() == nullptr || buffer->GetWeights() == nullptr)) {
+    throw std::runtime_error(
+        "OneApplyCal needs flags and weights in the buffer");
+  }
+
+  // Determine the time slot (of the unaveraged data) of each row's centroid.
+  // The slot only selects the window of itsTimeSlotsPerParmUpdate slots; the
+  // gains are taken at the row's own centre time (see BdaWindowTimes()).
+  // Rows of different baselines are not time ordered, so process the rows
+  // ordered by slot. This regrids the Jones parameters once per window.
+  std::vector<size_t> slots(rows.size());
+  for (size_t i = 0; i < rows.size(); ++i) {
+    const base::BdaBuffer::Row& row = rows[i];
+    if (row.n_correlations != 4) {
+      throw std::runtime_error("Applycal only works with 4 correlations");
+    }
+    if (row.baseline_nr >= itsBdaBaselineLayout.size() ||
+        row.n_channels !=
+            itsBdaLayoutFrequencies[itsBdaBaselineLayout[row.baseline_nr]]
+                .size()) {
+      throw std::runtime_error(
+          "OneApplyCal: the channels of a BDA row do not match the channel "
+          "frequencies of its baseline.");
+    }
+    const double slot = std::floor(
+        (row.time - start_time + base::BdaBuffer::kTimeTolerance) / interval);
+    slots[i] = static_cast<size_t>(std::max(0.0, slot));
+  }
+  std::vector<size_t> order(rows.size());
+  std::iota(order.begin(), order.end(), 0);
+  std::stable_sort(order.begin(), order.end(), [&slots](size_t a, size_t b) {
+    return slots[a] < slots[b];
+  });
+
+  // Applies the gains of 'direction_name' to the rows order[begin, end).
+  auto apply_rows = [&](const std::string& direction_name, size_t begin,
+                        size_t end, double window_start) {
+    const double half_interval = 0.5 * interval;
+    const std::vector<std::unique_ptr<JonesParameters>>& per_layout =
+        itsBdaJonesParameters.at(direction_name);
+
+    // Workers can process rows of the same baseline and channel at the same
+    // time, so each one counts flags in its own counter.
+    std::mutex flag_counter_mutex;
+    schaapcommon::StaticFor<size_t> loop;
+    loop.Run(begin, end, [&](size_t start_index, size_t end_index) {
+      base::FlagCounter flag_counter;
+      flag_counter.init(getInfoOut());
+      for (size_t i = start_index; i < end_index; ++i) {
+        const size_t row_index = order[i];
+        const base::BdaBuffer::Row& row = rows[row_index];
+        std::complex<float>* data = buffer->GetData(row_index, direction_name);
+        bool* flags = buffer->GetFlags(row_index);
+        float* weights = buffer->GetWeights(row_index);
+
+        const unsigned int ant_a = getInfoOut().getAnt1()[row.baseline_nr];
+        const unsigned int ant_b = getInfoOut().getAnt2()[row.baseline_nr];
+
+        // The gains of this row's channel layout are gridded on the row's own
+        // channel frequencies, with layout (time, channel). The time axis
+        // has a step of half a time slot from the window start, so the row's
+        // centre time is (up to rounding) on the grid.
+        const casacore::Cube<casacore::Complex>& gains =
+            per_layout[itsBdaBaselineLayout[row.baseline_nr]]->GetParms();
+        const size_t n_solution_corr = gains.shape()[0];
+        const size_t n_chan = row.n_channels;
+        const size_t n_times = gains.shape()[2] / n_chan;
+        const double time_index =
+            std::round((row.time - window_start) / half_interval);
+        const size_t time_step = std::min<size_t>(
+            static_cast<size_t>(std::max(0.0, time_index)), n_times - 1);
+
+        for (size_t chan = 0; chan < n_chan; ++chan) {
+          const size_t time_freq_offset = time_step * n_chan + chan;
+          const std::complex<float>* gain_a =
+              &gains(0, ant_a, time_freq_offset);
+          const std::complex<float>* gain_b =
+              &gains(0, ant_b, time_freq_offset);
+          const size_t element = chan * 4;
+          if (n_solution_corr > 2) {
+            ApplyCal::ApplyFullBda(
+                aocommon::MC2x2F(gain_a), aocommon::MC2x2F(gain_b),
+                data + element, flags + element, weights + element,
+                row.baseline_nr, chan, itsUpdateWeights, flag_counter);
+          } else {
+            ApplyCal::ApplyDiagBda(
+                aocommon::MC2x2FDiag(gain_a), aocommon::MC2x2FDiag(gain_b),
+                data + element, flags + element, weights + element,
+                row.baseline_nr, chan, itsUpdateWeights, flag_counter);
+          }
+        }
+      }
+      std::lock_guard<std::mutex> lock(flag_counter_mutex);
+      itsFlagCounter.add(flag_counter);
+    });
+  };
+
+  size_t begin = 0;
+  while (begin < order.size()) {
+    const size_t window = slots[order[begin]] / itsTimeSlotsPerParmUpdate;
+    size_t end = begin + 1;
+    while (end < order.size() &&
+           slots[order[end]] / itsTimeSlotsPerParmUpdate == window) {
+      ++end;
+    }
+
+    if (window != static_cast<size_t>(itsBdaWindow)) {
+      UpdateParmsBda(window);
+      itsBdaWindow = window;
+    }
+    const double window_start = BdaWindowStart(window);
+
+    if (!itsUseModelData) {
+      apply_rows("", begin, end, window_start);
+    } else {
+      for (const auto& [direction_name, direction] :
+           getInfoOut().GetDirections()) {
+        apply_rows(direction_name, begin, end, window_start);
+      }
+    }
+    begin = end;
+  }
+
+  itsTimer.stop();
+  getNextStep()->process(std::move(buffer));
+
+  itsCount++;
+  return true;
 }
 
 bool OneApplyCal::process(std::unique_ptr<DPBuffer> buffer) {
@@ -546,8 +808,13 @@ void OneApplyCal::CorrectionLoop(DPBuffer& buffer,
   const size_t n_chan = buffer.GetData(direction_name).shape(1);
   const size_t n_solution_corr = gains.shape()[0];
 
+  // Workers process different baselines, but share the channel counts, so
+  // each one counts flags in its own counter.
+  std::mutex flag_counter_mutex;
   schaapcommon::StaticFor<size_t> loop;
   loop.Run(0, n_bl, [&](size_t start_baseline, size_t end_baseline) {
+    base::FlagCounter flag_counter;
+    flag_counter.init(getInfoOut());
     for (size_t bl = start_baseline; bl < end_baseline; ++bl) {
       const unsigned int ant_a = getInfoOut().getAnt1()[bl];
       const unsigned int ant_b = getInfoOut().getAnt2()[bl];
@@ -560,14 +827,16 @@ void OneApplyCal::CorrectionLoop(DPBuffer& buffer,
         if (n_solution_corr > 2) {
           ApplyCal::ApplyFull(aocommon::MC2x2F(gain_a),
                               aocommon::MC2x2F(gain_b), buffer, bl, chan,
-                              itsUpdateWeights, itsFlagCounter, direction_name);
+                              itsUpdateWeights, flag_counter, direction_name);
         } else {
           ApplyCal::ApplyDiag(aocommon::MC2x2FDiag(gain_a),
                               aocommon::MC2x2FDiag(gain_b), buffer, bl, chan,
-                              itsUpdateWeights, itsFlagCounter, direction_name);
+                              itsUpdateWeights, flag_counter, direction_name);
         }
       }
     }
+    std::lock_guard<std::mutex> lock(flag_counter_mutex);
+    itsFlagCounter.add(flag_counter);
   });
 }
 
@@ -603,20 +872,35 @@ void OneApplyCal::updateParmsH5(const double bufStartTime,
                                 hsize_t direction_index,
                                 const std::string& direction_name,
                                 const std::vector<double>& times) {
+  itsJonesParametersPerDirection[direction_name] =
+      MakeJonesParametersH5(getInfoOut().chanFreqs(), times, direction_index);
+}
+
+std::unique_ptr<JonesParameters> OneApplyCal::MakeJonesParametersH5(
+    const std::vector<double>& frequencies, const std::vector<double>& times,
+    hsize_t direction_index) {
   aocommon::Logger::Debug << "Reading and gridding H5Parm for direction "
                           << direction_index << ".\n";
 
   std::lock_guard<std::mutex> lock(theirHDF5Mutex);
 
-  itsJonesParametersPerDirection[direction_name] =
-      std::make_unique<JonesParameters>(
-          getInfoOut().chanFreqs(), times, getInfoOut().antennaNames(),
-          itsCorrectType, itsInterpolationType, direction_index,
-          &solution_tables_[0], &solution_tables_[1], itsInvert,
-          itsParmExprs.size(), itsMissingAntennaBehavior);
+  return std::make_unique<JonesParameters>(
+      frequencies, times, getInfoOut().antennaNames(), itsCorrectType,
+      itsInterpolationType, direction_index, &solution_tables_[0],
+      &solution_tables_[1], itsInvert, itsParmExprs.size(),
+      itsMissingAntennaBehavior);
 }
 
 void OneApplyCal::updateParmsParmDB(const double bufStartTime) {
+  const std::vector<double> times = CalculateBufferTimes(bufStartTime, true);
+  itsJonesParametersPerDirection[""] = MakeJonesParametersParmDB(
+      bufStartTime - 0.5 * getInfoOut().timeInterval(), itsLastTime,
+      getInfoOut().timeInterval(), times);
+}
+
+std::unique_ptr<JonesParameters> OneApplyCal::MakeJonesParametersParmDB(
+    double domain_start, double domain_end, double time_step,
+    const std::vector<double>& times) {
   unsigned int numAnts = getInfoOut().antennaNames().size();
 
   std::vector<std::vector<std::vector<double>>> parmvalues;
@@ -633,8 +917,6 @@ void OneApplyCal::updateParmsParmDB(const double bufStartTime) {
   double minFreq(getInfoOut().chanFreqs()[0] - 0.5 * freqInterval);
   double maxFreq(getInfoOut().chanFreqs()[numFreqs - 1] + 0.5 * freqInterval);
 
-  const std::vector<double> times = CalculateBufferTimes(bufStartTime, true);
-
   std::map<std::string, std::vector<double>> parmMap;
   std::map<std::string, std::vector<double>>::iterator parmIt;
 
@@ -645,8 +927,7 @@ void OneApplyCal::updateParmsParmDB(const double bufStartTime) {
     // parmMap contains parameter values for all antennas
     parmMap = itsParmDB->getValuesMap(
         itsParmExprs[parmExprNum] + "{:phase_center,}*", minFreq, maxFreq,
-        freqInterval, bufStartTime - 0.5 * getInfoOut().timeInterval(),
-        itsLastTime, getInfoOut().timeInterval(), true);
+        freqInterval, domain_start, domain_end, time_step, true);
 
     std::string parmExpr = itsParmExprs[parmExprNum];
 
@@ -726,7 +1007,7 @@ void OneApplyCal::updateParmsParmDB(const double bufStartTime) {
     gain_type = GainType::kFullJonesRealImaginary;
   }
 
-  itsJonesParametersPerDirection[""] = std::make_unique<JonesParameters>(
+  return std::make_unique<JonesParameters>(
       getInfoOut().chanFreqs(), times, getInfoOut().antennaNames(), gain_type,
       itsInterpolationType, itsDirection, std::move(parmvalues), itsInvert);
 }
@@ -764,9 +1045,10 @@ std::string OneApplyCal::getDirectionPatch(const std::string& direction_name) {
   // An example of what this method does:
   // if direction_name, the argument, is 'wgridderpredict.Patch106',
   // then direction_patch, the returned value, is 'Patch106'.
+  // else return original name (dot free names are also valid)
   const size_t dot_location = direction_name.find('.');
   if (dot_location == std::string::npos) {
-    throw std::runtime_error("Wrong direction name.");
+    return direction_name;
   }
   return direction_name.substr(dot_location + 1);
 }

@@ -222,7 +222,8 @@ std::shared_ptr<Step> MakeSingleStep(const std::string& type,
   } else if (type == "filter") {
     step = std::make_shared<steps::Filter>(parset, prefix);
   } else if (type == "applycal" || type == "correct") {
-    step = std::make_shared<steps::ApplyCal>(parset, prefix);
+    step =
+        std::make_shared<steps::ApplyCal>(parset, prefix, false, "", inputType);
   } else if (type == "nullstokes") {
     step = std::make_shared<steps::NullStokes>(parset, prefix);
   } else if (type == "predict") {

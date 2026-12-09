@@ -11,6 +11,7 @@
 #include <sstream>
 #include <utility>
 #include <vector>
+#include <algorithm>
 
 #include <xtensor/views/xview.hpp>
 
@@ -18,6 +19,7 @@
 #include "common/ParameterValue.h"
 #include "common/Timer.h"
 
+using dp3::base::BdaBuffer;
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 
@@ -43,8 +45,8 @@ namespace dp3::steps {
 
 ApplyCal::ApplyCal(const common::ParameterSet& parset,
                    const std::string& prefix, bool substep,
-                   std::string predictDirection)
-    : is_sub_step_(substep) {
+                   std::string predictDirection, MsType input_type)
+    : is_sub_step_(substep), ms_type_(input_type) {
   std::vector<std::string> subStepNames;
   common::ParameterValue namesPar(parset.getString(prefix + "steps", ""));
 
@@ -67,7 +69,7 @@ ApplyCal::ApplyCal(const common::ParameterSet& parset,
       subStepPrefix = prefix + subStepName + ".";
     }
     apply_cals_.push_back(std::make_shared<OneApplyCal>(
-        parset, subStepPrefix, prefix, substep, predictDirection));
+        parset, subStepPrefix, prefix, substep, predictDirection, input_type));
   }
 
   Step::setNextStep(apply_cals_.front());
@@ -99,6 +101,11 @@ void ApplyCal::showTimings(std::ostream& os, double duration) const {
 }
 
 bool ApplyCal::process(std::unique_ptr<DPBuffer> buffer) {
+  getNextStep()->process(std::move(buffer));
+  return true;
+}
+
+bool ApplyCal::process(std::unique_ptr<BdaBuffer> buffer) {
   getNextStep()->process(std::move(buffer));
   return true;
 }
@@ -224,6 +231,68 @@ void ApplyCal::ApplyFull(const aocommon::MC2x2F& gain_a,
 
   if (update_weights) {
     ApplyWeights(gain_a, gain_b, &buffer.GetWeights()(baseline, channel, 0));
+  }
+}
+
+void ApplyCal::ApplyDiagBda(const aocommon::MC2x2FDiag& gain_a,
+                            const aocommon::MC2x2FDiag& gain_b,
+                            std::complex<float>* data, bool* flags,
+                            float* weights, std::size_t baseline,
+                            std::size_t channel, bool update_weights,
+                            base::FlagCounter& flag_counter) {
+  // If parameter is NaN or inf, do not apply anything and flag the data
+  if (!(isfinite(gain_a.Get(0)) && isfinite(gain_b.Get(0)) &&
+        isfinite(gain_a.Get(1)) && isfinite(gain_b.Get(1)))) {
+    // Only update flagcounter for first correlation
+    if (!flags[0]) {
+      flag_counter.incrChannel(channel);
+      flag_counter.incrBaseline(baseline);
+    }
+    std::fill(flags, flags + 4, true);
+    return;
+  }
+
+  aocommon::MC2x2F visibilities(data);
+  visibilities = gain_a * visibilities * gain_b.HermTranspose();
+  visibilities.AssignTo(data);
+
+  if (update_weights) {
+    weights[0] /= std::norm(gain_a.Get(0)) * std::norm(gain_b.Get(0));
+    weights[1] /= std::norm(gain_a.Get(0)) * std::norm(gain_b.Get(1));
+    weights[2] /= std::norm(gain_a.Get(1)) * std::norm(gain_b.Get(0));
+    weights[3] /= std::norm(gain_a.Get(1)) * std::norm(gain_b.Get(1));
+  }
+}
+
+void ApplyCal::ApplyFullBda(const aocommon::MC2x2F& gain_a,
+                            const aocommon::MC2x2F& gain_b,
+                            std::complex<float>* data, bool* flags,
+                            float* weights, std::size_t baseline,
+                            std::size_t channel, bool update_weights,
+                            base::FlagCounter& flag_counter) {
+  // If parameter is NaN or inf, do not apply anything and flag the data
+  bool anyinfnan = false;
+  for (unsigned int corr = 0; corr < 4; ++corr) {
+    if (!(isfinite(gain_a.Get(corr)) && isfinite(gain_b.Get(corr)))) {
+      anyinfnan = true;
+      break;
+    }
+  }
+  if (anyinfnan) {
+    if (!flags[0]) {
+      flag_counter.incrChannel(channel);
+      flag_counter.incrBaseline(baseline);
+    }
+    std::fill(flags, flags + 4, true);
+    return;
+  }
+
+  aocommon::MC2x2F visibilities(data);
+  visibilities = gain_a * visibilities.MultiplyHerm(gain_b);
+  visibilities.AssignTo(data);
+
+  if (update_weights) {
+    ApplyWeights(gain_a, gain_b, weights);
   }
 }
 

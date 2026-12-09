@@ -33,8 +33,11 @@ class ApplyCal : public Step {
  public:
   /// Construct the object.
   /// Parameters are obtained from the parset using the given prefix.
+  /// @param input_type Type of the input data (regular or BDA). The step and
+  /// its OneApplyCal sub-steps output the same type as they receive.
   ApplyCal(const common::ParameterSet&, const std::string& prefix,
-           bool substep = false, std::string predictDirection = "");
+           bool substep = false, std::string predictDirection = "",
+           MsType input_type = MsType::kRegular);
 
   ApplyCal() = default;
 
@@ -54,6 +57,8 @@ class ApplyCal : public Step {
   /// It keeps the data.
   /// When processed, it invokes the process function of the next step.
   bool process(std::unique_ptr<base::DPBuffer> buffer) override;
+
+  bool process(std::unique_ptr<base::BdaBuffer> buffer) override;
 
   /// Finish the processing of this step and subsequent steps.
   void finish() override;
@@ -105,6 +110,23 @@ class ApplyCal : public Step {
                         bool update_weights, base::FlagCounter& flag_counter,
                         const std::string& direction = "");
 
+  /// BDA versions of ApplyDiag / ApplyFull. They work on the raw pointers of
+  /// one BDA row element (4 correlations). 'baseline' and 'channel' are only
+  /// used for the flag counter; 'channel' is the channel index within the row.
+  static void ApplyDiagBda(const aocommon::MC2x2FDiag& gain_a,
+                           const aocommon::MC2x2FDiag& gain_b,
+                           std::complex<float>* data, bool* flags,
+                           float* weights, std::size_t baseline,
+                           std::size_t channel, bool update_weights,
+                           base::FlagCounter& flag_counter);
+
+  static void ApplyFullBda(const aocommon::MC2x2F& gain_a,
+                           const aocommon::MC2x2F& gain_b,
+                           std::complex<float>* data, bool* flags,
+                           float* weights, std::size_t baseline,
+                           std::size_t channel, bool update_weights,
+                           base::FlagCounter& flag_counter);
+
   /// Do the same as the combination of BBS + python script
   /// covariance2weight.py (cookbook), except it stores weights per freq.
   /// The diagonal of covariance matrix is transferred to the weights.
@@ -116,8 +138,13 @@ class ApplyCal : public Step {
   static void ApplyWeights(const aocommon::MC2x2F& gain_a,
                            const aocommon::MC2x2F& gain_b, float* weight);
 
+  bool accepts(MsType dt) const override { return dt == ms_type_; }
+
+  MsType outputs() const override { return ms_type_; }
+
  private:
   bool is_sub_step_{false};
+  MsType ms_type_{MsType::kRegular};
   std::vector<std::shared_ptr<OneApplyCal>> apply_cals_;
 };
 

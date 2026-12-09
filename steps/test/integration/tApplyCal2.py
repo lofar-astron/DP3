@@ -158,3 +158,20 @@ def test_averaged():
             f"applycal.parmdb={PARMDB}",
         ]
     )
+
+
+def test_bda_averaged():
+    """
+    Test applying solutions after BDA averaging in time, where the averaging
+    factor does not divide the number of time slots evenly.
+    """
+    check_call(
+        [
+            tcf.DP3EXE,
+            "numthreads=1",
+            f"msin={MSIN}",
+            "steps=[bdaaverage,applycal,null]",
+            "bdaaverage.timebase=20000",
+            f"applycal.parmdb={PARMDB}",
+        ]
+    )
