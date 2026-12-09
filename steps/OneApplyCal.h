@@ -10,6 +10,7 @@
 #define DP3_STEPS_ONEAPPLYCAL_H_
 
 #include <mutex>
+#include <cstdint>
 
 #include <casacore/casa/Arrays/Cube.h>
 #include <casacore/casa/Arrays/ArrayMath.h>
@@ -34,9 +35,12 @@ class OneApplyCal : public Step {
  public:
   /// Construct the object.
   /// Parameters are obtained from the parset using the given prefix.
+  /// @param input_type Type of the input data (regular or BDA). The step
+  /// outputs the same type as it receives.
   OneApplyCal(const common::ParameterSet&, const std::string& prefix,
               const std::string& defaultPrefix, bool substep = false,
-              std::string predictDirection = "");
+              std::string predictDirection = "",
+              MsType input_type = MsType::kRegular);
 
   ~OneApplyCal() override;
 
@@ -55,6 +59,11 @@ class OneApplyCal : public Step {
   /// When processed, it invokes the process function of the next step.
   bool process(std::unique_ptr<base::DPBuffer> buffer) override;
 
+  /// Process the BDA data.
+  /// It keeps the data.
+  /// When processed, it invokes the process function of the next step.
+  bool process(std::unique_ptr<base::BdaBuffer>) override;
+
   /// Finish the processing of this step and subsequent steps.
   void finish() override;
 
@@ -69,6 +78,10 @@ class OneApplyCal : public Step {
 
   std::string_view getStepName() const override { return "OneApplyCal"; }
 
+  bool accepts(MsType dt) const override { return dt == ms_type_; }
+
+  MsType outputs() const override { return ms_type_; }
+
   bool invert() { return itsInvert; }
 
   static std::mutex& GetHdf5Mutex() { return theirHDF5Mutex; }
@@ -77,6 +90,23 @@ class OneApplyCal : public Step {
   /// Read parameters from the associated parmdb and store them in
   /// itsJonesParameters
   void updateParmsParmDB(const double bufStartTime);
+
+  /// Read the parmdb parameters on the time grid with cells of 'time_step'
+  /// seconds between 'domain_start' and 'domain_end'. 'times' holds the
+  /// centres of these cells.
+  std::unique_ptr<schaapcommon::h5parm::JonesParameters>
+  MakeJonesParametersParmDB(double domain_start, double domain_end,
+                            double time_step, const std::vector<double>& times);
+
+  /// Read and grid the H5Parm solutions for the given channel frequencies and
+  /// times.
+  std::unique_ptr<schaapcommon::h5parm::JonesParameters> MakeJonesParametersH5(
+      const std::vector<double>& frequencies, const std::vector<double>& times,
+      hsize_t direction_index);
+
+  /// Determine the distinct channel layouts of the BDA input (see
+  /// itsBdaLayoutFrequencies).
+  void InitBdaChannelLayouts(const base::DPInfo& info);
 
   /// Read parameters from the associated h5 and store them in
   /// itsJonesParameters
@@ -105,6 +135,22 @@ class OneApplyCal : public Step {
 
   void CorrectionLoop(dp3::base::DPBuffer& buffer,
                       const std::string& direction_name);
+
+  /// Read and grid the solutions for window 'window' of
+  /// itsTimeSlotsPerParmUpdate time slots (BDA path). Window w starts at time
+  /// slot w * itsTimeSlotsPerParmUpdate, counted from the start of the data.
+  /// The solutions are gridded on BdaWindowTimes(window).
+  void UpdateParmsBda(std::size_t window);
+
+  /// @return The start time (edge) of BDA window 'window'.
+  double BdaWindowStart(std::size_t window) const;
+
+  /// @return The times at which the solutions for BDA window 'window' are
+  /// gridded. A BDA row that averages whole time slots is centred on either
+  /// the edge or the middle of a time slot, so the grid has a step of half a
+  /// time slot, starting at the window start. Element k is at
+  /// BdaWindowStart(window) + k * 0.5 * timeInterval().
+  std::vector<double> BdaWindowTimes(std::size_t window) const;
 
   void CheckParmDB();
 
@@ -141,7 +187,17 @@ class OneApplyCal : public Step {
 
   unsigned int itsTimeStep;  ///< time step within current chunk
   unsigned int itsNCorr;
-  double itsLastTime;  ///< last time of current chunk
+  double itsLastTime;           ///< last time of current chunk
+  ptrdiff_t itsBdaWindow = -1;  ///< Window the BDA Jones parameters are for.
+  /// BDA: channel frequencies of each distinct channel layout. Baselines can
+  /// have different numbers of channels, so gains are gridded per layout.
+  std::vector<std::vector<double>> itsBdaLayoutFrequencies;
+  /// BDA: index into itsBdaLayoutFrequencies for each baseline.
+  std::vector<std::size_t> itsBdaBaselineLayout;
+  /// BDA: gridded parameters per direction, then per channel layout.
+  std::map<std::string,
+           std::vector<std::unique_ptr<schaapcommon::h5parm::JonesParameters>>>
+      itsBdaJonesParameters;
   base::FlagCounter itsFlagCounter;
   bool itsUseAP;  ///< use ampl/phase or real/imag
   hsize_t itsDirection;
@@ -158,6 +214,9 @@ class OneApplyCal : public Step {
   /// Prevents parallel access to HDF5, which is not thread-safe. Other steps
   /// that read H5Parm files use this mutex too.
   static std::mutex theirHDF5Mutex;
+
+  /// Type of the input (and output) data.
+  MsType ms_type_;
 };
 
 }  // namespace dp3::steps
