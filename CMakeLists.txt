@@ -458,11 +458,13 @@ add_library(
   common/ParameterValue.cc
   common/PrettyUnits.cc
   common/ProximityClustering.cc
+  common/SolutionTableCache.cc
   common/StringTools.cc
   common/TypeNames.cc
   common/VdsDesc.cc
   common/VdsMaker.cc
   common/VdsPartDesc.cc)
+target_link_libraries(Common PRIVATE xtensor)
 
 add_library(
   DDECal OBJECT

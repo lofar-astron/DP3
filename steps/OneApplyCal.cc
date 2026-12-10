@@ -39,8 +39,10 @@ using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
 using schaapcommon::h5parm::GainType;
 using schaapcommon::h5parm::JonesParameters;
+using schaapcommon::h5parm::SolTab;
 
 namespace dp3::steps {
+
 // Initialize private static
 std::mutex OneApplyCal::theirHDF5Mutex;
 
@@ -159,32 +161,32 @@ OneApplyCal::OneApplyCal(const common::ParameterSet& parset,
         if (solution_table_names_.size() != 1)
           throw std::runtime_error("The soltab parameter requires one soltab");
         itsCorrectType = JonesParameters::H5ParmTypeStringToGainType(
-            solution_tables_[0].GetType());
+            solution_tables_[0]->GetType());
         if (itsCorrectType == GainType::kDiagonalPhase &&
-            nPol(solution_tables_[0]) == 1) {
+            nPol(*solution_tables_[0]) == 1) {
           itsCorrectType = GainType::kScalarPhase;
         }
         if (itsCorrectType == GainType::kDiagonalAmplitude &&
-            nPol(solution_tables_[0]) == 1) {
+            nPol(*solution_tables_[0]) == 1) {
           itsCorrectType = GainType::kScalarAmplitude;
         }
       }
-      n_polarizations_in_sol_tab_ = nPol(solution_tables_[0]);
+      n_polarizations_in_sol_tab_ = nPol(*solution_tables_[0]);
 
       itsDirection = 0;
       if (!itsUseModelData && direction_name_.empty()) {
-        if (solution_tables_[0].HasAxis("dir") &&
-            solution_tables_[0].GetAxis("dir").size != 1)
+        if (solution_tables_[0]->HasAxis("dir") &&
+            solution_tables_[0]->GetAxis("dir").size != 1)
           throw std::runtime_error(
               "If the soltab contains multiple directions, the direction to "
               "be applied in applycal should be specified");
         // If there is only one direction, silently assume it is the right one
       } else if (!direction_name_.empty() &&
-                 solution_tables_[0].HasAxis("dir") &&
-                 solution_tables_[0].GetAxis("dir").size > 1) {
+                 solution_tables_[0]->HasAxis("dir") &&
+                 solution_tables_[0]->GetAxis("dir").size > 1) {
         const std::optional<size_t> direction_index =
             common::GetH5DirectionIndex(
-                solution_tables_[0].GetStringAxis("dir"), direction_name_);
+                solution_tables_[0]->GetStringAxis("dir"), direction_name_);
         if (!direction_index) {
           throw std::runtime_error("Can't find direction with name " +
                                    direction_name_ + " in h5 file");
@@ -217,22 +219,36 @@ void OneApplyCal::MakeSolutionTables(schaapcommon::h5parm::H5Parm& h5parm) {
   // of this class. Accordingly, solution_tables_ must be empty.
   assert(solution_tables_.empty());
   if (solution_table_names_.size() == 2) {
-    solution_tables_.push_back(h5parm.GetSolTab(solution_table_names_[0]));
-    solution_tables_.push_back(h5parm.GetSolTab(solution_table_names_[1]));
+    opened_solution_table_names_ = solution_table_names_;
   } else {
-    solution_tables_.push_back(h5parm.GetSolTab(specified_correction_));
+    opened_solution_table_names_ = {specified_correction_};
+  }
+  for (const std::string& name : opened_solution_table_names_) {
+    solution_tables_.push_back(
+        std::make_shared<SolTab>(h5parm.GetSolTab(name)));
   }
 
   // Figure out whether time or frequency is first axis.
-  if (solution_tables_[0].HasAxis("freq") &&
-      solution_tables_[0].HasAxis("time") &&
-      solution_tables_[0].GetAxisIndex("freq") <
-          solution_tables_[0].GetAxisIndex("time")) {
+  if (solution_tables_[0]->HasAxis("freq") &&
+      solution_tables_[0]->HasAxis("time") &&
+      solution_tables_[0]->GetAxisIndex("freq") <
+          solution_tables_[0]->GetAxisIndex("time")) {
     throw std::runtime_error("Fastest varying axis should be freq");
   }
 }
 
-OneApplyCal::~OneApplyCal() {}
+OneApplyCal::~OneApplyCal() = default;
+
+void OneApplyCal::UseSolutionTableCache(common::SolutionTableCache& cache) {
+  if (!itsUseH5Parm || !itsParmDBOnDisk) return;
+  assert(solution_tables_.size() == opened_solution_table_names_.size());
+  for (size_t i = 0; i < solution_tables_.size(); ++i) {
+    std::shared_ptr<SolTab> cached_table =
+        cache.Get(itsParmDBName, itsSolSetName, opened_solution_table_names_[i],
+                  theirHDF5Mutex);
+    if (cached_table) solution_tables_[i] = std::move(cached_table);
+  }
+}
 
 void OneApplyCal::updateInfo(const DPInfo& infoIn) {
   Step::updateInfo(infoIn);
@@ -497,7 +513,7 @@ void OneApplyCal::UpdateParmsBda(std::size_t window) {
                                                      half_interval, times));
     }
   } else {
-    const auto& direction_list = solution_tables_[0].GetStringAxis("dir");
+    const auto& direction_list = solution_tables_[0]->GetStringAxis("dir");
     for (const auto& [direction_name, direction] :
          getInfoOut().GetDirections()) {
       const std::optional<hsize_t> direction_index =
@@ -765,7 +781,7 @@ bool OneApplyCal::process(std::unique_ptr<DPBuffer> buffer) {
        * itsJonesParametersPerDirection avoids recomputing them.
        */
       const std::vector<std::string> h5directions =
-          solution_tables_[0].GetStringAxis("dir");
+          solution_tables_[0]->GetStringAxis("dir");
       for (const auto& [direction_name, direction] : directions) {
         const std::string direction_patch = getDirectionPatch(direction_name);
         const std::optional<size_t> direction_index =
@@ -884,11 +900,12 @@ std::unique_ptr<JonesParameters> OneApplyCal::MakeJonesParametersH5(
 
   std::lock_guard<std::mutex> lock(theirHDF5Mutex);
 
+  schaapcommon::h5parm::SolTab* second_table =
+      solution_tables_.size() > 1 ? solution_tables_[1].get() : nullptr;
   return std::make_unique<JonesParameters>(
       frequencies, times, getInfoOut().antennaNames(), itsCorrectType,
-      itsInterpolationType, direction_index, &solution_tables_[0],
-      &solution_tables_[1], itsInvert, itsParmExprs.size(),
-      itsMissingAntennaBehavior);
+      itsInterpolationType, direction_index, solution_tables_[0].get(),
+      second_table, itsInvert, itsParmExprs.size(), itsMissingAntennaBehavior);
 }
 
 void OneApplyCal::updateParmsParmDB(const double bufStartTime) {
@@ -1012,7 +1029,8 @@ std::unique_ptr<JonesParameters> OneApplyCal::MakeJonesParametersParmDB(
       itsInterpolationType, itsDirection, std::move(parmvalues), itsInvert);
 }
 
-unsigned int OneApplyCal::nPol(schaapcommon::h5parm::SolTab& solution_table) {
+unsigned int OneApplyCal::nPol(
+    const schaapcommon::h5parm::SolTab& solution_table) {
   assert(itsUseH5Parm);
   if (!solution_table.HasAxis("pol")) {
     return 1;

@@ -14,8 +14,11 @@
 
 #include "base/FlagCounter.h"
 #include "common/ParameterSet.h"
+#include "common/SolutionTableCache.h"
 #include "common/StreamUtil.h"
 #include "common/StringTools.h"
+
+#include "OneApplyCal.h"
 
 using dp3::base::DPBuffer;
 using dp3::base::DPInfo;
@@ -81,6 +84,13 @@ H5ParmPredict::H5ParmPredict(const common::ParameterSet& parset,
 
   itsResultStep = std::make_shared<ResultStep>();
   itsPredictSteps.back()->setNextStep(itsResultStep);
+
+  // All directions apply solutions from the same solution tables. Read each
+  // table into memory once and share it among the directions.
+  common::SolutionTableCache solution_table_cache;
+  for (const std::shared_ptr<Predict>& predict_step : itsPredictSteps) {
+    predict_step->UseSolutionTableCache(solution_table_cache);
+  }
 }
 
 void H5ParmPredict::updateInfo(const DPInfo& infoIn) {

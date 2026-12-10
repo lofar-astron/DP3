@@ -12,6 +12,7 @@ namespace dp3 {
 namespace common {
 class ParameterSet;
 class FastPredictBatcher;
+class SolutionTableCache;
 }  // namespace common
 
 namespace steps {
@@ -86,6 +87,10 @@ class Predict : public ModelDataStep {
    * @see OnePredict::SetThreadData().
    */
   void SetThreadData(std::mutex* mutex);
+
+  /// Lets the applycal sub-step of the predict sub-step read its
+  /// solution tables from @p cache.
+  void UseSolutionTableCache(common::SolutionTableCache& cache);
 
   /// Forwards inner thread budget to FastPredict when enabled.
   void SetNumThreads(size_t num_threads);

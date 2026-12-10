@@ -90,6 +90,12 @@ class FastPredict : public ModelDataStep {
   /// Set the operation type
   void SetOperation(const std::string& type);
 
+  /// Lets the ApplyCal sub-step, if any, read its solution tables from
+  /// @p cache.
+  void UseSolutionTableCache(common::SolutionTableCache& cache) {
+    if (apply_cal_step_) apply_cal_step_->UseSolutionTableCache(cache);
+  }
+
   void SetThreadData(std::mutex*) {
     // FastPredict does not require synchronisation, this is done in the
     // RD/Predict module itself. This method is need to satisfy the

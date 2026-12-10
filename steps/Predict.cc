@@ -147,37 +147,44 @@ void Predict::setNextStep(std::shared_ptr<Step> next_step) {
 void Predict::SetOperation(const std::string& operation) {
 #ifdef USE_FAST_PREDICT
   if (use_fast_predict_) {
-    std::dynamic_pointer_cast<FastPredict>(predict_step_)
-        ->SetOperation(operation);
+    static_cast<FastPredict&>(*predict_step_).SetOperation(operation);
   } else {
-    std::dynamic_pointer_cast<OnePredict>(predict_step_)
-        ->SetOperation(operation);
+    static_cast<OnePredict&>(*predict_step_).SetOperation(operation);
   }
 #else
-  std::dynamic_pointer_cast<OnePredict>(predict_step_)->SetOperation(operation);
+  static_cast<OnePredict&>(*predict_step_).SetOperation(operation);
 #endif  // USE_FAST_PREDICT
 }
 
 void Predict::SetThreadData(std::mutex* mutex) {
 #ifdef USE_FAST_PREDICT
   if (use_fast_predict_) {
-    std::dynamic_pointer_cast<FastPredict>(predict_step_)->SetThreadData(mutex);
+    static_cast<FastPredict&>(*predict_step_).SetThreadData(mutex);
   } else {
-    std::dynamic_pointer_cast<OnePredict>(predict_step_)->SetThreadData(mutex);
+    static_cast<OnePredict&>(*predict_step_).SetThreadData(mutex);
   }
 #else
-  std::dynamic_pointer_cast<OnePredict>(predict_step_)->SetThreadData(mutex);
+  static_cast<OnePredict&>(*predict_step_).SetThreadData(mutex);
 #endif  // USE_FAST_PREDICT
 }
 
-void Predict::SetNumThreads(size_t num_threads) {
+void Predict::UseSolutionTableCache(common::SolutionTableCache& cache) {
 #ifdef USE_FAST_PREDICT
   if (use_fast_predict_) {
-    std::dynamic_pointer_cast<FastPredict>(predict_step_)
-        ->SetNumThreads(num_threads);
+    static_cast<FastPredict&>(*predict_step_).UseSolutionTableCache(cache);
+  } else {
+    static_cast<OnePredict&>(*predict_step_).UseSolutionTableCache(cache);
   }
 #else
-  (void)num_threads;
+  static_cast<OnePredict&>(*predict_step_).UseSolutionTableCache(cache);
+#endif  // USE_FAST_PREDICT
+}
+
+void Predict::SetNumThreads([[maybe_unused]] size_t num_threads) {
+#ifdef USE_FAST_PREDICT
+  if (use_fast_predict_) {
+    static_cast<FastPredict&>(*predict_step_).SetNumThreads(num_threads);
+  }
 #endif  // USE_FAST_PREDICT
 }
 
@@ -185,8 +192,8 @@ void Predict::SetNumThreads(size_t num_threads) {
 void Predict::SetFastPredictBatcher(
     std::shared_ptr<common::FastPredictBatcher> predictor) {
   if (use_fast_predict_) {
-    std::dynamic_pointer_cast<FastPredict>(predict_step_)
-        ->SetFastPredictBatcher(std::move(predictor));
+    static_cast<FastPredict&>(*predict_step_)
+        .SetFastPredictBatcher(std::move(predictor));
   }
 }
 #endif
