@@ -22,6 +22,7 @@ add_python_tests(
   tMsOut
   tWSCleanWriter
   tMultiApplyCal
+  tParallacticAngleCorrection
   tPhaseShift
   tPhaseshiftPredict
   tPredict

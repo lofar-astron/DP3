@@ -59,6 +59,8 @@ The following steps are possible:
   * **Data calibration** and :ref:`Data scaling`
 
     * :ref:`ApplyCal` to apply an existing calibration to a MeasurementSet.
+    * :ref:`ParallacticAngleCorrection` to apply or remove feed rotation at the
+      phase center.
     * :ref:`GainCal` to calibrate gains using StefCal.
     * :ref:`CrossHandPhaseCal` to solve the cross-hand phase for linear or circular
       feeds.

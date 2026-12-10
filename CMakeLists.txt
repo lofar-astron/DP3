@@ -621,6 +621,7 @@ add_library(
   steps/NullStokes.cc
   steps/OneApplyCal.cc
   steps/OnePredict.cc
+  steps/ParallacticAngleCorrection.cc
   steps/PhaseShift.cc
   steps/Predict.cc
   steps/PreFlagger.cc

@@ -362,6 +362,16 @@ void MultiMsReader::finish() {
   getNextStep()->finish();
 }
 
+std::vector<std::reference_wrapper<const DPInfo>> MultiMsReader::GetBandInfo()
+    const {
+  std::vector<std::reference_wrapper<const DPInfo>> bands;
+  bands.reserve(readers_.size());
+  for (const Reader& reader : readers_) {
+    if (reader.ms_reader) bands.emplace_back(reader.ms_reader->getInfoOut());
+  }
+  return bands;
+}
+
 void MultiMsReader::updateInfo(const DPInfo& infoIn) {
   for (const Reader& reader : readers_) {
     if (reader.ms_reader) {
