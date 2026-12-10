@@ -9,6 +9,9 @@
 #ifndef DP3_STEPS_MULTIMSREADER_H_
 #define DP3_STEPS_MULTIMSREADER_H_
 
+#include <functional>
+#include <vector>
+
 #include <casacore/tables/Tables/TableIter.h>
 #include <casacore/tables/Tables/RefRows.h>
 #include <casacore/casa/Arrays/Slicer.h>
@@ -83,6 +86,9 @@ class MultiMsReader final : public InputStep {
   const casacore::Table& table() const override {
     return readers_[first_].ms_reader->table();
   }
+
+  /// Metadata of the available input bands, excluding missing Measurement Sets.
+  std::vector<std::reference_wrapper<const base::DPInfo>> GetBandInfo() const;
 
  private:
   /// Validate that all bands have matching properties.

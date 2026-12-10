@@ -56,6 +56,7 @@
 #include "steps/WSCleanWriter.h"
 #include "steps/NullStep.h"
 #include "steps/NullStokes.h"
+#include "steps/ParallacticAngleCorrection.h"
 #include "steps/PhaseShift.h"
 #include "steps/Predict.h"
 #include "steps/PreFlagger.h"
@@ -226,6 +227,8 @@ std::shared_ptr<Step> MakeSingleStep(const std::string& type,
         std::make_shared<steps::ApplyCal>(parset, prefix, false, "", inputType);
   } else if (type == "nullstokes") {
     step = std::make_shared<steps::NullStokes>(parset, prefix);
+  } else if (type == "parallactic_angle_correction") {
+    step = std::make_shared<steps::ParallacticAngleCorrection>(parset, prefix);
   } else if (type == "predict") {
     step = std::make_shared<steps::Predict>(parset, prefix, inputType);
   } else if (type == "wgridderpredict") {

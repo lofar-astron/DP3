@@ -1,0 +1,59 @@
+description: >-
+  Apply or remove parallactic angle rotation (P-Jones) at the phase center of
+  a Measurement Set. The step computes the angle for each altitude-azimuth
+  antenna and time slot. Equatorial mounts have zero parallactic angle but
+  can still have a fixed receptor angle. Use ApplyBeam for LOFAR aperture
+  arrays.
+
+  By default the step removes the rotation from the input visibilities. To
+  rotate sky-frame model visibilities into the feed frame, read the model
+  with ``msin.datacolumn`` and set ``mode=corrupt``. This is useful when
+  fitting instrumental leakage in the feed frame.
+
+  For linear feeds, the rotation mixes correlations. If any correlation is
+  flagged, the step flags and zeros all four. For circular feeds, the step
+  applies phases and leaves flags unchanged. Weights are unchanged except
+  for the permutation when swapping linear feeds.
+
+  Combined Measurement Sets must agree on antenna order, mount type, and
+  correlation order. If receptor angles are enabled, they must also agree
+  across inputs.
+inputs:
+  type:
+    type: string
+    doc: Case-insensitive step type; must be 'parallactic_angle_correction'.
+  mode:
+    type: enum
+    symbols: correct, corrupt
+    default: correct
+    doc: Remove the feed rotation (correct) or apply it (corrupt).
+  frame:
+    type: enum
+    symbols: apparent, J2000
+    default: apparent
+    doc: Measure the angle relative to the apparent north pole of date or to the J2000 north pole.
+  receptorangle:
+    type: boolean
+    default: true
+    doc: >-
+      Add the first receptor's angle for each antenna. FEED rows for the
+      selected spectral window (including rows valid for all windows) must
+      agree on this angle, and the angle must be finite. Use zero if there
+      is no applicable row. Ignored when swapfeeds is true.
+  feedtype:
+    type: string
+    default: "\"\""
+    doc: >-
+      An empty value infers feed type and correlation order from the selected
+      band of the Measurement Set. Set linear or circular to override this
+      when an earlier step changes the polarization basis. An override
+      expects XX, XY, YX, YY or RR, RL, LR, LL in that order. The step can also
+      rotate an RR, LL buffer, but the Measurement Set reader requires four
+      correlations.
+  swapfeeds:
+    type: boolean
+    default: false
+    doc: >-
+      Swap X and Y in addition to the rotation, for linear feeds only. In
+      correct mode the swap precedes derotation. In corrupt mode the swap
+      follows rotation. This can be used to correct the MeerKAT feed order.
