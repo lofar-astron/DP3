@@ -11,6 +11,7 @@
 ### Improvements
 
 - Require EveryBeam >= 0.8.3 (for compatibility with Everybeam Python bindings).
+- H5ParmPredict reads each solution table of its applycal into memory once and shares it among all directions. It used to read the table from disk for every antenna, polarization and direction, which read the whole table many times for h5parms that are not chunked per antenna (such as those written by DDECal).
 
 ### Bug fixes
 

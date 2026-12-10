@@ -17,6 +17,8 @@
 #include "base/DPBuffer.h"
 #include "OneApplyCal.h"
 
+#include "common/SolutionTableCache.h"
+
 namespace dp3 {
 namespace common {
 class ParameterSet;
@@ -78,6 +80,13 @@ class ApplyCal : public Step {
   void showTimings(std::ostream&, double duration) const override;
 
   std::string_view getStepName() const override { return "ApplyCal"; }
+
+  /// Lets all OneApplyCal sub-steps read their solution tables from @p cache.
+  void UseSolutionTableCache(common::SolutionTableCache& cache) {
+    for (const std::shared_ptr<OneApplyCal>& apply_cal : apply_cals_) {
+      apply_cal->UseSolutionTableCache(cache);
+    }
+  }
 
   /// Invert a 2x2 matrix in place
   template <typename NumType>

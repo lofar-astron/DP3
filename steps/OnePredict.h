@@ -92,6 +92,12 @@ class OnePredict : public ModelDataStep {
   /// Set the operation type
   void SetOperation(const std::string& type);
 
+  /// Lets the ApplyCal sub-step, if any, read its solution tables from
+  /// @p cache.
+  void UseSolutionTableCache(common::SolutionTableCache& cache) {
+    if (apply_cal_step_) apply_cal_step_->UseSolutionTableCache(cache);
+  }
+
   /// When multiple OnePredict steps are running in parallel from multiple
   /// threads, they require synchronisation. This is done with this mutex.
   /// When multiple Predicts steps run serially

@@ -9,8 +9,11 @@
 #ifndef DP3_STEPS_ONEAPPLYCAL_H_
 #define DP3_STEPS_ONEAPPLYCAL_H_
 
-#include <mutex>
 #include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include <casacore/casa/Arrays/Cube.h>
 #include <casacore/casa/Arrays/ArrayMath.h>
@@ -20,12 +23,14 @@
 #include "Step.h"
 #include "base/DPBuffer.h"
 #include "base/FlagCounter.h"
+#include "common/SolutionTableCache.h"
 #include "common/Timer.h"
 #include "parmdb/ParmFacade.h"
 #include "parmdb/ParmSet.h"
 #include "parmdb/Parm.h"
 
 namespace dp3::steps {
+
 /// @brief DP3 step class to apply a calibration correction to the data
 
 /// This class is a Step class applying calibration parameters to the data.
@@ -86,6 +91,11 @@ class OneApplyCal : public Step {
 
   static std::mutex& GetHdf5Mutex() { return theirHDF5Mutex; }
 
+  /// Replaces the solution tables of this step by the in-memory tables of
+  /// @p cache, when the axes of the tables allow it. This does nothing when the
+  /// step does not read solutions from an h5parm on disk.
+  void UseSolutionTableCache(common::SolutionTableCache& cache);
+
  private:
   /// Read parameters from the associated parmdb and store them in
   /// itsJonesParameters
@@ -120,7 +130,7 @@ class OneApplyCal : public Step {
   void initDataArrays();
 
   /// Check the number of polarizations in the h5parm
-  unsigned int nPol(schaapcommon::h5parm::SolTab& solution_table);
+  unsigned int nPol(const schaapcommon::h5parm::SolTab& solution_table);
 
   // Check the number of polarizations in the parmdb
   unsigned int nPol(const std::string& parmName);
@@ -205,11 +215,13 @@ class OneApplyCal : public Step {
   std::vector<std::string> solution_table_names_;
   std::string direction_name_;
 
-  // This variable keeps the H5 contents in memory, reading
-  // the H5 file only once in the constructor. These solutions
-  // are used in the constructor, process(..) and methods
-  // called from process(..).
-  std::vector<schaapcommon::h5parm::SolTab> solution_tables_;
+  // The solution tables that are applied. These are used in the constructor,
+  // process(..) and methods called from process(..). They read from the h5parm
+  // on disk, unless UseSolutionTableCache() replaced them by tables that are
+  // kept in memory.
+  std::vector<std::shared_ptr<schaapcommon::h5parm::SolTab>> solution_tables_;
+  // Names of the tables in solution_tables_, in the same order.
+  std::vector<std::string> opened_solution_table_names_;
 
   /// Prevents parallel access to HDF5, which is not thread-safe. Other steps
   /// that read H5Parm files use this mutex too.
