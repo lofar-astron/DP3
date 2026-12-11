@@ -82,8 +82,10 @@ xt::xtensor<std::complex<float>, 3> InitialSolutions::ReadJonesMatrix(
   // patches in the provided skymodel might not be the same as the
   // directions in the H5Parm.
   const std::vector<double> timestamps = {timestamp};
-  const std::string closest_patch =
-      solutions_->GetNearestSource(direction.ra, direction.dec);
+  const std::string& closest_patch =
+      schaapcommon::h5parm::GetNearestSource(solutions_->GetSources(),
+                                             direction.ra, direction.dec)
+          .name;
   const hsize_t soltab_direction_index =
       first_soltab->GetDirIndex(closest_patch);
   size_t n_parm_values = 0;

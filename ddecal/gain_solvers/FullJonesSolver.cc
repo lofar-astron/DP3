@@ -83,7 +83,7 @@ FullJonesSolver::SolveResult FullJonesSolver::Solve(
   do {
     MakeSolutionsFinite4Pol(solutions);
 
-    recursive_for.ConstrainedRun(
+    recursive_for.ConstrainedStaticRun(
         0, NChannelBlocks(), n_outer_threads,
         [&](size_t start_block, size_t end_block, size_t thread_index) {
           for (size_t ch_block = start_block; ch_block != end_block;
