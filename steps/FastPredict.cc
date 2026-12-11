@@ -743,10 +743,6 @@ void FastPredict::RunPlan(base::DPBuffer::DataType& destination, double time) {
   const size_t n_buffer_correlations =
       stokes_i_only_ ? 1 : getInfoOut().ncorr();
 
-  xt::xtensor<float, 4, xt::layout_type::row_major> global_data(
-      {predict_settings_.nstokes, predict_settings_.nbaselines, N_COMPLEX,
-       predict_settings_.nchannels});
-
   xt::xtensor<float, 4, xt::layout_type::row_major> model_data_new(
       {predict_settings_.nstokes, predict_settings_.nbaselines, N_COMPLEX,
        predict_settings_.nchannels});
@@ -781,8 +777,7 @@ void FastPredict::RunPlan(base::DPBuffer::DataType& destination, double time) {
     }
   }
 
-  global_data = simulator_data_new;
-  CopyPredictBufferToData(destination, global_data);
+  CopyPredictBufferToData(destination, simulator_data_new);
 }
 
 void FastPredict::PrepareBeam(double time) {
