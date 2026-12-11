@@ -114,8 +114,11 @@ DynSpec::DynSpec(const common::ParameterSet& parset, const std::string& prefix)
 
     std::shared_ptr<ApplyCal> apply_cal;
     if (apply_calibration_solutions_) {
-      const std::string closest_patch = calibration_solutions->GetNearestSource(
-          source_direction.ra, source_direction.dec);
+      const std::string& closest_patch =
+          schaapcommon::h5parm::GetNearestSource(
+              calibration_solutions->GetSources(), source_direction.ra,
+              source_direction.dec)
+              .name;
       apply_cal = std::make_shared<ApplyCal>(parset, prefix + "applycal.", true,
                                              closest_patch);
       phase_shift->setNextStep(apply_cal);
