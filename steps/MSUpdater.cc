@@ -115,9 +115,9 @@ bool MSUpdater::addColumn(const std::string& colName,
     Record colinfo;
     for (size_t i = 0; i < dminfo.nfields(); ++i) {
       const Record& subrec = dminfo.subRecord(i);
-      if (linearSearch1(casacore::Vector<casacore::String>(
-                            subrec.asArrayString("COLUMNS")),
-                        "FLAG") >= 0) {
+      if (linearSearch1(
+              casacore::Vector<std::string>(subrec.asArrayString("COLUMNS")),
+              "FLAG") >= 0) {
         colinfo = subrec;
         break;
       }
@@ -136,9 +136,9 @@ bool MSUpdater::addColumn(const std::string& colName,
     Record colinfo;
     for (size_t i = 0; i < dminfo.nfields(); ++i) {
       const Record& subrec = dminfo.subRecord(i);
-      if (linearSearch1(casacore::Vector<casacore::String>(
-                            subrec.asArrayString("COLUMNS")),
-                        "DATA") >= 0) {
+      if (linearSearch1(
+              casacore::Vector<std::string>(subrec.asArrayString("COLUMNS")),
+              "DATA") >= 0) {
         colinfo = subrec;
         break;
       }

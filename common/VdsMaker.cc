@@ -86,7 +86,7 @@ void VdsMaker::getFields(MS& ms, vector<double>& ra, vector<double>& dec,
 void VdsMaker::getAntNames(MS& ms, vector<std::string>& antNames) {
   MSAntenna mssub(ms.antenna());
   ROMSAntennaColumns mssubc(mssub);
-  Vector<String> names = mssubc.name().getColumn();
+  Vector<std::string> names = mssubc.name().getColumn();
   antNames.resize(names.size());
   for (unsigned int i = 0; i < names.size(); ++i) {
     antNames[i] = names[i];
@@ -113,8 +113,8 @@ void VdsMaker::getDataFileInfo(MS& ms, string& name, bool& regular,
   // Find the subrecord containing the DATA column.
   for (unsigned int i = 0; i < rec.nfields(); ++i) {
     const Record& subrec = rec.subRecord(i);
-    Vector<String> colNames(subrec.asArrayString("COLUMNS"));
-    int inx = linearSearch1(colNames, String("DATA"));
+    Vector<std::string> colNames(subrec.asArrayString("COLUMNS"));
+    int inx = linearSearch1(colNames, "DATA");
     if (inx >= 0) {
       const Record& specrec = subrec.subRecord("SPEC");
       // Stored as a hypercube?

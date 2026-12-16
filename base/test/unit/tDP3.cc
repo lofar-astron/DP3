@@ -462,7 +462,7 @@ void CheckAvg(const std::string& out_ms) {
   ScalarColumn<double> timeCol(table_in, "TIME");
   double time = 0.5 * (timeCol(table_in.nrow() - 1) + timeCol(0));
   BOOST_CHECK_EQUAL(table_out.nrow(), kNBaselines);
-  casacore::Block<casacore::String> colNames(2);
+  casacore::Block<std::string> colNames(2);
   colNames[0] = "ANTENNA1";
   colNames[1] = "ANTENNA2";
   TableIterator iterin(table_in, colNames);
@@ -1057,9 +1057,9 @@ BOOST_FIXTURE_TEST_CASE(test_station_add, FixtureDirectory) {
   Table antenna_out(kOutputMs + "/ANTENNA");
   // Check that DP3 added 1 antenna.
   BOOST_CHECK_EQUAL(antenna_out.nrow(), antenna_in.nrow() + 1);
-  BOOST_CHECK_EQUAL(ScalarColumn<casacore::String>(
-                        antenna_out, "NAME")(antenna_out.nrow() - 1),
-                    "RTnew");
+  BOOST_CHECK_EQUAL(
+      ScalarColumn<std::string>(antenna_out, "NAME")(antenna_out.nrow() - 1),
+      "RTnew");
   const int old_n_antennas = antenna_in.nrow();
 
   Table feed_in(kInputMs + "/FEED");
@@ -1105,9 +1105,8 @@ BOOST_FIXTURE_TEST_CASE(test_filter_baseline, FixtureDirectory) {
   Table antenna_out(kOutputMs + "/ANTENNA");
   antenna_in = antenna_in(rownrs);
   BOOST_CHECK_EQUAL(antenna_out.nrow(), antenna_in.nrow());
-  BOOST_CHECK(
-      allEQ(ScalarColumn<casacore::String>(antenna_out, "NAME").getColumn(),
-            ScalarColumn<casacore::String>(antenna_in, "NAME").getColumn()));
+  BOOST_CHECK(allEQ(ScalarColumn<std::string>(antenna_out, "NAME").getColumn(),
+                    ScalarColumn<std::string>(antenna_in, "NAME").getColumn()));
 
   Table feed_in(kInputMs + "/FEED");
   Table feed_out(kOutputMs + "/FEED");
@@ -1190,8 +1189,8 @@ BOOST_FIXTURE_TEST_CASE(test_filter_keep_baselines, FixtureDirectory) {
     }
     BOOST_CHECK_EQUAL(antenna_out.nrow(), antenna_in.nrow());
     BOOST_CHECK(
-        allEQ(ScalarColumn<casacore::String>(antenna_out, "NAME").getColumn(),
-              ScalarColumn<casacore::String>(antenna_in, "NAME").getColumn()));
+        allEQ(ScalarColumn<std::string>(antenna_out, "NAME").getColumn(),
+              ScalarColumn<std::string>(antenna_in, "NAME").getColumn()));
 
     Table feed_in(kInputMs + "/FEED");
     Table feed_out(kOutputMs + "/FEED");

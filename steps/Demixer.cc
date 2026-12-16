@@ -1269,15 +1269,15 @@ void Demixer::dumpSolutions() {
 void Demixer::addToMS(const std::string& msName) {
   Step::addToMS(msName);
   casacore::Table histtab(msName + "/HISTORY", casacore::Table::Update);
-  casacore::ScalarColumn<casacore::String> message(histtab, "MESSAGE");
-  casacore::ScalarColumn<casacore::String> application(histtab, "APPLICATION");
-  casacore::ArrayColumn<casacore::String> parms(histtab, "APP_PARAMS");
+  casacore::ScalarColumn<std::string> message(histtab, "MESSAGE");
+  casacore::ScalarColumn<std::string> application(histtab, "APPLICATION");
+  casacore::ArrayColumn<std::string> parms(histtab, "APP_PARAMS");
 
   unsigned int n_row = histtab.nrow();
   histtab.addRow();
   application.put(n_row, "DP3");
   message.put(n_row, "Noise ratio before/after demixing");
-  casacore::Vector<casacore::String> appvec(1);
+  casacore::Vector<std::string> appvec(1);
   appvec[0] = std::to_string(itsVarianceRatio);
   parms.put(n_row, appvec);
 }

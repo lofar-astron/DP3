@@ -157,7 +157,7 @@ if(ENABLE_EXPERIMENTAL_SCREENFITTER)
 endif()
 
 find_package(
-  Casacore 3.8.2
+  Casacore 3.9.0
   COMPONENTS casa ms tables
   REQUIRED)
 include_directories(SYSTEM ${CASACORE_INCLUDE_DIR})

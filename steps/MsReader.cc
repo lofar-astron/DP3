@@ -665,7 +665,7 @@ void MsReader::InitializeColumns(const bool allow_missing_data,
           dataCol.keywordSet().asString("LOFAR_APPLIED_BEAM_MODE"));
       GetWritableInfoOut().setBeamCorrectionMode(static_cast<int>(mode));
       if (mode != everybeam::BeamMode::kNone) {
-        casacore::String error;
+        std::string error;
         MeasureHolder mHolder;
         if (!mHolder.fromRecord(
                 error, dataCol.keywordSet().asRecord("LOFAR_APPLIED_BEAM_DIR")))
@@ -729,7 +729,7 @@ void MsReader::InitializeIterator(const bool force_auto_weight) {
 
   // If not in order, sort the table selection (also on baseline).
   Table sortms(selection_ms_);
-  Block<casacore::String> sortCols(3);
+  Block<std::string> sortCols(3);
   sortCols[0] = "TIME";
   sortCols[1] = "ANTENNA1";
   sortCols[2] = "ANTENNA2";
@@ -744,7 +744,7 @@ void MsReader::InitializeIterator(const bool force_auto_weight) {
                                   ScalarColumn<double>(sortms, "INTERVAL")(0));
   }
   // Create iterator over time. Do not sort again.
-  ms_iterator_ = TableIterator(sortms, Block<casacore::String>(1, "TIME"),
+  ms_iterator_ = TableIterator(sortms, Block<std::string>(1, "TIME"),
                                TableIterator::Ascending, TableIterator::NoSort);
   {
     // Ensure we have only one band by checking the nr of unique baselines.
@@ -769,7 +769,7 @@ void MsReader::ReadAntennas(const casacore::Table& table) {
 
   // Get the antenna names and positions.
   Table anttab(ms_.keywordSet().asTable("ANTENNA"));
-  ScalarColumn<casacore::String> nameCol(anttab, "NAME");
+  ScalarColumn<std::string> nameCol(anttab, "NAME");
   ScalarColumn<double> diamCol(anttab, "DISH_DIAMETER");
   unsigned int nant = anttab.nrow();
   ScalarMeasColumn<MPosition> antcol(anttab, "POSITION");
@@ -779,7 +779,7 @@ void MsReader::ReadAntennas(const casacore::Table& table) {
     antenna_positions.push_back(antcol(i));
   }
   // Set antenna/baseline info.
-  const casacore::Vector<casacore::String> names = nameCol.getColumn();
+  const casacore::Vector<std::string> names = nameCol.getColumn();
   GetWritableInfoOut().setAntennas(
       std::vector<std::string>(names.begin(), names.end()),
       diamCol.getColumn().tovector(), antenna_positions,
@@ -801,8 +801,8 @@ void MsReader::ReadArrayInformation() {
   const MDirection phase_center = *(phase_column(0).data());
   const MDirection delay_center = *(delay_column(0).data());
 
-  const casacore::String field_name =
-      ScalarColumn<casacore::String>(field_table, "NAME")(0);
+  const std::string field_name =
+      ScalarColumn<std::string>(field_table, "NAME")(0);
   GetWritableInfoOut().SetFieldName(field_name);
 
   MDirection tile_beam_direction;
@@ -818,11 +818,10 @@ void MsReader::ReadArrayInformation() {
   // subtable.
   const casacore::Table observation_table(
       ms_.keywordSet().asTable(base::DP3MS::kObservationTable));
-  const casacore::String telescope_name =
+  const std::string telescope_name =
       observation_table.nrow() == 0
           ? ""
-          : ScalarColumn<casacore::String>(observation_table,
-                                           "TELESCOPE_NAME")(0);
+          : ScalarColumn<std::string>(observation_table, "TELESCOPE_NAME")(0);
 
   MPosition array_position;
   if (telescope_name == "LOFAR") {
@@ -842,8 +841,8 @@ void MsReader::ReadArrayInformation() {
   }
   GetWritableInfoOut().SetTelescopeName(telescope_name);
 
-  const casacore::String observer =
-      ScalarColumn<casacore::String>(observation_table, "OBSERVER")(0);
+  const std::string observer =
+      ScalarColumn<std::string>(observation_table, "OBSERVER")(0);
   GetWritableInfoOut().SetObserver(observer);
 
   GetWritableInfoOut().setArrayInformation(array_position, phase_center,

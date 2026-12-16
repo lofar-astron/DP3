@@ -9,7 +9,7 @@
 
 #include "StreamUtil.h"
 
-#include <ostream>
+#include <sstream>
 
 using namespace std;
 
@@ -25,7 +25,7 @@ void VdsDesc::init(const ParameterSet& parset) {
   itsDesc = VdsPartDesc(parset);
   int npart = parset.getInt32("NParts");
   for (int i = 0; i < npart; ++i) {
-    ostringstream prefix;
+    std::ostringstream prefix;
     prefix << "Part" << i << '.';
     ParameterSet subset = parset.makeSubset(prefix.str());
     itsParts.push_back(VdsPartDesc(subset));
@@ -36,7 +36,7 @@ void VdsDesc::write(ostream& os) const {
   itsDesc.write(os, "");
   os << "NParts = " << itsParts.size() << endl;
   for (unsigned i = 0; i < itsParts.size(); ++i) {
-    ostringstream prefix;
+    std::ostringstream prefix;
     prefix << "Part" << i << '.';
     itsParts[i].write(os, prefix.str());
   }

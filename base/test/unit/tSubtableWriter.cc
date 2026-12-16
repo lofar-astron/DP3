@@ -93,19 +93,19 @@ BOOST_FIXTURE_TEST_CASE(observation_table, WriterFixture) {
 
   casacore::Table obs_table = ms.observation();
   TestScalarValueFromTable(obs_table, "TELESCOPE_NAME",
-                           casacore::String(observation.telescope_name));
+                           std::string(observation.telescope_name));
   TestScalarValueFromTable(obs_table, "OBSERVER",
-                           casacore::String(observation.observer));
+                           std::string(observation.observer));
   TestScalarValueFromTable(obs_table, "FLAG_ROW", bool(observation.flag_row));
   TestScalarValueFromTable(obs_table,
                            observation.telescope_name + "_FLAG_WINDOW_SIZE",
                            int(observation.flag_window_size));
   TestScalarValueFromTable(obs_table, "PROJECT",
-                           casacore::String(observation.project));
+                           std::string(observation.project));
   TestScalarValueFromTable(obs_table, "RELEASE_DATE",
                            double(observation.release_date));
   TestScalarValueFromTable(obs_table, "SCHEDULE_TYPE",
-                           casacore::String(observation.schedule_type));
+                           std::string(observation.schedule_type));
 
   casacore::ArrayColumn<double> time_range(obs_table, "TIME_RANGE");
 
@@ -143,9 +143,9 @@ BOOST_FIXTURE_TEST_CASE(antenna_table, WriterFixture) {
 
   for (size_t idx = 0u; idx < kNAntennas; ++idx) {
     TestScalarValueFromTable(antenna_table, "MOUNT",
-                             casacore::String(antennas[idx].mount), idx);
+                             std::string(antennas[idx].mount), idx);
     TestScalarValueFromTable(antenna_table, "NAME",
-                             casacore::String(antennas[idx].name), idx);
+                             std::string(antennas[idx].name), idx);
     TestScalarValueFromTable(antenna_table, "DISH_DIAMETER",
                              double(antennas[idx].diameter), idx);
     TestScalarValueFromTable(antenna_table, "FLAG_ROW",
@@ -191,7 +191,7 @@ BOOST_FIXTURE_TEST_CASE(write_band_info, WriterFixture) {
   BOOST_CHECK_EQUAL(window_table.nrow(), 1);
 
   TestScalarValueFromTable(window_table, "NUM_CHAN", int(kNChannels));
-  TestScalarValueFromTable(window_table, "NAME", casacore::String(kBandName));
+  TestScalarValueFromTable(window_table, "NAME", std::string(kBandName));
   TestScalarValueFromTable(window_table, "REF_FREQUENCY",
                            double(kReferenceFrequency));
   TestScalarValueFromTable(window_table, "TOTAL_BANDWIDTH", double(kBandwidth));
@@ -257,8 +257,8 @@ BOOST_FIXTURE_TEST_CASE(source, WriterFixture) {
   TestScalarValueFromTable(source_table, "SPECTRAL_WINDOW_ID",
                            int(sinfo.spectral_window_id));
   TestScalarValueFromTable(source_table, "NUM_LINES", int(sinfo.num_lines));
-  TestScalarValueFromTable(source_table, "NAME", casacore::String(sinfo.name));
-  TestScalarValueFromTable(source_table, "CODE", casacore::String(sinfo.code));
+  TestScalarValueFromTable(source_table, "NAME", std::string(sinfo.name));
+  TestScalarValueFromTable(source_table, "CODE", std::string(sinfo.code));
   TestScalarValueFromTable(source_table, "CALIBRATION_GROUP",
                            int(sinfo.calibration_group));
   std::vector<double> stored_direction =
@@ -294,8 +294,8 @@ BOOST_FIXTURE_TEST_CASE(field, WriterFixture) {
   casacore::MeasurementSet ms(writer.GetPath());
   casacore::Table field_table = ms.field();
 
-  TestScalarValueFromTable(field_table, "NAME", casacore::String(finfo.name));
-  TestScalarValueFromTable(field_table, "CODE", casacore::String(finfo.code));
+  TestScalarValueFromTable(field_table, "NAME", std::string(finfo.name));
+  TestScalarValueFromTable(field_table, "CODE", std::string(finfo.code));
   TestScalarValueFromTable(field_table, "TIME", double(finfo.time));
   TestScalarValueFromTable(field_table, "NUM_POLY", int(finfo.num_poly));
   TestScalarValueFromTable(field_table, "SOURCE_ID", int(finfo.source_id));
@@ -331,15 +331,15 @@ BOOST_FIXTURE_TEST_CASE(history, WriterFixture) {
   casacore::MeasurementSet ms(writer.GetPath());
   casacore::Table history_table = ms.history();
 
-  const std::vector<casacore::String> params =
-      GetArrayColumnFromTable<casacore::String>(history_table, "APP_PARAMS");
-  const std::vector<casacore::String> cli_command =
-      GetArrayColumnFromTable<casacore::String>(history_table, "CLI_COMMAND");
+  const std::vector<std::string> params =
+      GetArrayColumnFromTable<std::string>(history_table, "APP_PARAMS");
+  const std::vector<std::string> cli_command =
+      GetArrayColumnFromTable<std::string>(history_table, "CLI_COMMAND");
 
   BOOST_REQUIRE_EQUAL(cli_command.size(), kCliCommandSize);
   BOOST_CHECK_EQUAL(std::string(cli_command.back()), kCommandLineString);
-  TestScalarValueFromTable<casacore::String>(history_table, "APPLICATION",
-                                             kApplication);
+  TestScalarValueFromTable<std::string>(history_table, "APPLICATION",
+                                        kApplication);
   std::vector<std::string> std_string_params(params.begin(), params.end());
   BOOST_CHECK_EQUAL_COLLECTIONS(kParams.begin(), kParams.end(),
                                 std_string_params.begin(),

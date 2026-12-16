@@ -225,7 +225,7 @@ void MSBDAWriter::CreateMainTable() {
     casacore::Table original_table(getInfoOut().msName());
     TableCopy::copyInfo(ms_, original_table);
 
-    Block<casacore::String> omitted_subtables(4);
+    Block<std::string> omitted_subtables(4);
     omitted_subtables[0] = base::DP3MS::kBDATimeAxisTable;
     omitted_subtables[1] = base::DP3MS::kBDAFactorsTable;
     omitted_subtables[2] = base::DP3MS::kSpectralWindowTable;
@@ -414,8 +414,7 @@ void MSBDAWriter::OverwriteSubTables(int bda_set_id) {
       outSPW, MS_SPW::columnName(MS_SPW::EFFECTIVE_BW));
   ScalarColumn<int> col_meas_freq_ref(
       outSPW, MS_SPW::columnName(MS_SPW::MEAS_FREQ_REF));
-  ScalarColumn<casacore::String> col_name(outSPW,
-                                          MS_SPW::columnName(MS_SPW::NAME));
+  ScalarColumn<std::string> col_name(outSPW, MS_SPW::columnName(MS_SPW::NAME));
   ScalarColumn<int> col_num_chan(outSPW, MS_SPW::columnName(MS_SPW::NUM_CHAN));
   ScalarColumn<double> col_ref_freq(outSPW,
                                     MS_SPW::columnName(MS_SPW::REF_FREQUENCY));

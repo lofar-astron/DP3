@@ -292,7 +292,7 @@ void DPInfo::setAntUsed() {
 casacore::MeasureHolder DPInfo::copyMeasure(
     const casacore::MeasureHolder fromMeas) {
   casacore::Record rec;
-  casacore::String msg;
+  std::string msg;
   if (!fromMeas.toRecord(msg, rec))
     throw std::runtime_error("Could not copy MeasureHolder record to record");
   casacore::MeasureHolder mh2;

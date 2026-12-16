@@ -11,13 +11,13 @@
 
 #include "common/StringTools.h"
 
-#include <casacore/casa/Utilities/Regex.h>
 #include <casacore/casa/Arrays/ArrayMath.h>
+#include <casacore/casa/BasicSL/String.h>
+#include <casacore/casa/Utilities/Regex.h>
 
 #include <set>
 #include <string>
 
-using namespace std;
 using namespace casacore;
 
 // Create tParmFacade.in_mep with parmdb using:
@@ -33,14 +33,14 @@ ParmFacadeLocal::ParmFacadeLocal(const std::string& tableName, bool create)
 
 ParmFacadeLocal::~ParmFacadeLocal() {}
 
-vector<double> ParmFacadeLocal::getRange(
+std::vector<double> ParmFacadeLocal::getRange(
     const std::string& parmNamePattern) const {
-  string pp = parmNamePattern;
+  std::string pp = parmNamePattern;
   if (pp.empty()) {
     pp = "*";
   }
   Box dom = itsPDB.getRange(pp);
-  vector<double> res(4);
+  std::vector<double> res(4);
   res[0] = dom.lowerX();
   res[1] = dom.upperX();
   res[2] = dom.lowerY();
@@ -49,13 +49,13 @@ vector<double> ParmFacadeLocal::getRange(
 }
 
 // Get all parameter names in the table.
-vector<std::string> ParmFacadeLocal::getNames(
+std::vector<std::string> ParmFacadeLocal::getNames(
     const std::string& parmNamePattern, bool includeDefaults) const {
-  string pp = parmNamePattern;
+  std::string pp = parmNamePattern;
   if (pp.empty()) {
     pp = "*";
   }
-  vector<std::string> names(itsPDB.getNames(pp));
+  std::vector<std::string> names(itsPDB.getNames(pp));
   if (!includeDefaults) {
     return names;
   }
@@ -72,15 +72,15 @@ vector<std::string> ParmFacadeLocal::getNames(
   return names;
 }
 
-vector<std::string> ParmFacadeLocal::getDefNames(
+std::vector<std::string> ParmFacadeLocal::getDefNames(
     const std::string& parmNamePattern) const {
-  string pp = parmNamePattern;
+  std::string pp = parmNamePattern;
   if (pp.empty()) {
     pp = "*";
   }
   ParmMap parmset;
   itsPDB.getDefValues(parmset, pp);
-  vector<std::string> names;
+  std::vector<std::string> names;
   names.reserve(parmset.size());
   for (ParmMap::const_iterator iter = parmset.begin(); iter != parmset.end();
        iter++) {
@@ -90,7 +90,7 @@ vector<std::string> ParmFacadeLocal::getDefNames(
 }
 
 Record ParmFacadeLocal::getDefValues(const std::string& parmNamePattern) const {
-  string pp = parmNamePattern;
+  std::string pp = parmNamePattern;
   if (pp.empty()) {
     pp = "*";
   }
@@ -180,11 +180,11 @@ Record ParmFacadeLocal::getValues(const std::string& parmNamePattern,
 }
 
 Record ParmFacadeLocal::getValues(const std::string& parmNamePattern,
-                                  const vector<double>& freqv1,
-                                  const vector<double>& freqv2,
-                                  const vector<double>& timev1,
-                                  const vector<double>& timev2, bool asStartEnd,
-                                  bool includeDefaults) {
+                                  const std::vector<double>& freqv1,
+                                  const std::vector<double>& freqv2,
+                                  const std::vector<double>& timev1,
+                                  const std::vector<double>& timev2,
+                                  bool asStartEnd, bool includeDefaults) {
   // Create the predict grid.
   Axis::ShPtr axisx(new OrderedAxis(freqv1, freqv2, asStartEnd));
   Axis::ShPtr axisy(new OrderedAxis(timev1, timev2, asStartEnd));
@@ -199,11 +199,11 @@ void ParmFacadeLocal::lock(bool lockForWrite) { itsPDB.lock(lockForWrite); }
 
 void ParmFacadeLocal::unlock() { itsPDB.unlock(); }
 
-vector<double> ParmFacadeLocal::getDefaultSteps() const {
+std::vector<double> ParmFacadeLocal::getDefaultSteps() const {
   return itsPDB.getDefaultSteps();
 }
 
-void ParmFacadeLocal::setDefaultSteps(const vector<double>& steps) {
+void ParmFacadeLocal::setDefaultSteps(const std::vector<double>& steps) {
   itsPDB.setDefaultSteps(steps);
 }
 
@@ -317,8 +317,8 @@ void ParmFacadeLocal::addValue(const std::string& parmName, const Record& rec) {
     pval->setErrors(errs);
   }
   // Create the ParmValueSet.
-  vector<ParmValue::ShPtr> pvalvec(1, pval);
-  vector<Box> domains(1, domain);
+  std::vector<ParmValue::ShPtr> pvalvec(1, pval);
+  std::vector<Box> domains(1, domain);
   pvset = ParmValueSet(Grid(domains), pvalvec, defval,
                        ParmValue::FunkletType(type), pert, pertrel);
   pvset.setDirty();
@@ -336,7 +336,7 @@ Record ParmFacadeLocal::doGetValues(const std::string& parmNamePattern,
                                     const Grid& predictGrid,
                                     bool includeDefaults) {
   // Get all matching parm names.
-  vector<std::string> names = getNames(parmNamePattern, includeDefaults);
+  std::vector<std::string> names = getNames(parmNamePattern, includeDefaults);
   // The output is returned in a record.
   Record out;
   // Form the names to get.
@@ -386,7 +386,7 @@ Record ParmFacadeLocal::getValuesGrid(const std::string& parmNamePattern,
                                       bool asStartEnd) {
   Box domain(freqv1, freqv2, timev1, timev2, asStartEnd);
   // Get all matching parm names.
-  vector<std::string> names = getNames(parmNamePattern, false);
+  std::vector<std::string> names = getNames(parmNamePattern, false);
   // The output is returned in a record.
   Record out;
   // Form the names to get.
@@ -425,7 +425,7 @@ Grid ParmFacadeLocal::getGrid(const ParmValueSet& valueSet, const Box& domain) {
   Grid grid(valueSet.getGrid());
   if (valueSet.getType() == ParmValue::Scalar) {
     // For scalars the detailed grids have to be combined.
-    vector<Grid> grids;
+    std::vector<Grid> grids;
     grids.reserve(valueSet.size());
     for (unsigned int i = 0; i < valueSet.size(); ++i) {
       grids.push_back(valueSet.getParmValue(i).getGrid());
@@ -527,7 +527,7 @@ Axis::ShPtr ParmFacadeLocal::makeAxis(const Vector<double>& centers,
                                          widths[0], n);
   }
   // Convert from center/width to start/end.
-  vector<double> low, upp;
+  std::vector<double> low, upp;
   (centers - 0.5 * widths).tovector(low);
   (centers + 0.5 * widths).tovector(upp);
   return Axis::makeAxis(low, upp);

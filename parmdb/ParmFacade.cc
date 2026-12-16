@@ -74,7 +74,7 @@ map<string, vector<double>> ParmFacade::record2Map(const Record& rec) const {
   map<string, vector<double>> out;
   // Copy all values from the record to the map.
   for (unsigned int i = 0; i < rec.nfields(); ++i) {
-    const String& name = rec.name(i);
+    const std::string& name = rec.name(i);
     Record subrec = rec.subRecord(i);
     // First make empty vector; thereafter copy values to it.
     vector<double>& vec = out[name];

@@ -266,7 +266,7 @@ void Transfer::updateInfo(const base::DPInfo& info_in) {
 
   // Check whether stations in source_ms exist in the the high-res target.
   casacore::Table source_antenna_table(source_ms_path_ + "/ANTENNA");
-  casacore::ScalarColumn<casacore::String> source_antenna_name_column(
+  casacore::ScalarColumn<std::string> source_antenna_name_column(
       source_antenna_table, "NAME");
   const std::size_t n_source_antennas = source_antenna_table.nrow();
   if (n_source_antennas != getInfoOut().nantenna()) {

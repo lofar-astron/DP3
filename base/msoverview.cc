@@ -43,7 +43,7 @@ void RunMSOverview(int argc, char* argv[]) {
   casacore::LogIO logio(logsink);
   summ.listTitle(logio);
   // Show if the MS is a reference or concatenation.
-  casacore::Block<casacore::String> partNames = ms.getPartNames();
+  casacore::Block<std::string> partNames = ms.getPartNames();
   if (partNames.size() == 1) {
     if (partNames[0] != ms.tableName()) {
       casacore::Table tab(partNames[0]);
@@ -66,7 +66,7 @@ void RunMSOverview(int argc, char* argv[]) {
   } else if (!partNames.empty()) {
     logio << casacore::LogIO::NORMAL << "           "
           << "The MS is a concatenation of: \n";
-    for (const casacore::String& name : partNames) {
+    for (const std::string& name : partNames) {
       casacore::Table tab(name);
       logio << "               " << name << "  (" << tab.nrow() << " rows) \n";
     }

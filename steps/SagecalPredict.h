@@ -236,7 +236,7 @@ class SagecalPredict : public ModelDataStep {
   schaapcommon::h5parm::SolTab* sol_tab_;
   /// Non-owning pointer to a solution table in the H5ParmSingle object.
   schaapcommon::h5parm::SolTab* sol_tab2_;
-  std::vector<casacore::String> parm_expressions_;
+  std::vector<std::string> parm_expressions_;
   unsigned int timeslots_per_parmupdate_;
   unsigned int timestep_;
   double time_interval_;

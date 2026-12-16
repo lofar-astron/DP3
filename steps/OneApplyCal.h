@@ -187,7 +187,7 @@ class OneApplyCal : public Step {
   unsigned int itsCount;  ///< number of steps
 
   /// Expressions to search for in itsParmDB
-  std::vector<casacore::String> itsParmExprs;
+  std::vector<std::string> itsParmExprs;
 
   /// itsJonesParameters contains the gridded parameters, first for all
   /// parameters (e.g. Gain:0:0 and Gain:1:1), next all antennas, next over freq

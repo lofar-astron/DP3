@@ -139,7 +139,7 @@ class MSWriter : public OutputStep {
   /// Copy the contents of a scalar column.
   template <typename T>
   void FillSca(const T& value, casacore::Table& out,
-               const casacore::String& column_name) {
+               const std::string& column_name) {
     casacore::ScalarColumn<T> out_col(out, column_name);
     out_col.fillColumn(value);
   }
@@ -147,7 +147,7 @@ class MSWriter : public OutputStep {
   /// Copy the contents of an array column.
   template <typename T>
   void FillArr(const casacore::Array<T>& value, casacore::Table& out,
-               const casacore::String& column_name) {
+               const std::string& column_name) {
     casacore::ArrayColumn<T> out_col(out, column_name);
     out_col.fillColumn(value);
   }
@@ -155,7 +155,7 @@ class MSWriter : public OutputStep {
   /// Copy the contents of a scalar column.
   template <typename T>
   void CopySca(const casacore::Table& in, casacore::Table& out,
-               const casacore::String& column_name) {
+               const std::string& column_name) {
     casacore::ROScalarColumn<T> in_col(in, column_name);
     casacore::ScalarColumn<T> out_col(out, column_name);
     out_col.putColumn(in_col.getColumn());
@@ -164,7 +164,7 @@ class MSWriter : public OutputStep {
   /// Copy the contents of an array column.
   template <typename T>
   void CopyArr(const casacore::Table& in, casacore::Table& out,
-               const casacore::String& column_name) {
+               const std::string& column_name) {
     casacore::ROArrayColumn<T> in_col(in, column_name);
     casacore::ArrayColumn<T> out_col(out, column_name);
     out_col.putColumn(in_col.getColumn());
@@ -178,9 +178,9 @@ class MSWriter : public OutputStep {
   std::string chunk_name_;
   casacore::Table ms_;
   common::ParameterSet parset_;  ///< parset for writing history
-  casacore::String data_col_name_;
-  casacore::String flag_col_name_;
-  casacore::String weight_col_name_;
+  std::string data_col_name_;
+  std::string flag_col_name_;
+  std::string weight_col_name_;
   bool overwrite_;  ///< Overwrite an existing output MS?
   bool copy_corr_data_;
   bool copy_model_data_;

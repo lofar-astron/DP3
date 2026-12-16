@@ -56,7 +56,7 @@ class MSUpdater : public OutputStep {
   /// Tests if an update of the buffer described in info to the MS msName
   /// is possible. When throwError is true, it will throw an error with a
   /// descriptive string before returning false
-  static bool updateAllowed(const base::DPInfo& info, casacore::String msName,
+  static bool updateAllowed(const base::DPInfo& info, std::string& msName,
                             bool throwError = true);
 
  private:

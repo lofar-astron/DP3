@@ -484,13 +484,13 @@ void StationAdder::addToMS(const std::string& msName) {
   Step::addToMS(msName);
   // Add the new stations to the ANTENNA subtable.
   Table antTab(msName + "/ANTENNA", Table::Update);
-  ScalarColumn<casacore::String> nameCol(antTab, "NAME");
-  ScalarColumn<casacore::String> typeCol(antTab, "TYPE");
-  ScalarColumn<casacore::String> mountCol(antTab, "MOUNT");
+  ScalarColumn<std::string> nameCol(antTab, "NAME");
+  ScalarColumn<std::string> typeCol(antTab, "TYPE");
+  ScalarColumn<std::string> mountCol(antTab, "MOUNT");
   ArrayColumn<double> offsetCol(antTab, "OFFSET");
   ScalarColumn<double> diamCol(antTab, "DISH_DIAMETER");
   ScalarColumn<bool> flagCol(antTab, "FLAG_ROW");
-  ScalarColumn<casacore::String> statCol;
+  ScalarColumn<std::string> statCol;
   ScalarColumn<int> stidCol;
   ScalarMeasColumn<MPosition> phrefCol;
   ScalarMeasColumn<MPosition> posCol(antTab, "POSITION");
@@ -506,7 +506,7 @@ void StationAdder::addToMS(const std::string& msName) {
   }
   size_t origNant = antTab.nrow();
   // Take common info from the first row.
-  casacore::String type, mount, stat;
+  std::string type, mount, stat;
   if (origNant > 0) {
     type = typeCol(0);
     mount = mountCol(0);
@@ -576,7 +576,7 @@ void StationAdder::updateBeamInfo(const std::string& msName, size_t origNant,
   afTab.flush();
   // Update the LOFAR_STATION table.
   Table statTab(msName + "/LOFAR_STATION", Table::Update);
-  ScalarColumn<casacore::String> nameCol(statTab, "NAME");
+  ScalarColumn<std::string> nameCol(statTab, "NAME");
   ScalarColumn<int> clockCol(statTab, "CLOCK_ID");
   ScalarColumn<bool> flagCol(statTab, "FLAG_ROW");
   // LOFAR_STATION_ID in the ANTENNA table needs to be updated.

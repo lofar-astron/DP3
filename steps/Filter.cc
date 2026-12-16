@@ -215,7 +215,7 @@ void Filter::addToMS(const std::string& msName) {
   // See if and which stations have been removed.
   casacore::Table antTab(msName + "/ANTENNA", casacore::Table::Update);
   casacore::Table selTab = antTab(!antTab.col("NAME").in(
-      casacore::Vector<casacore::String>(getInfoOut().antennaNames())));
+      casacore::Vector<std::string>(getInfoOut().antennaNames())));
   if (selTab.nrow() == 0) {
     return;
   }
@@ -270,8 +270,8 @@ casacore::Vector<int> Filter::createIdMap(
 }
 
 casacore::Vector<common::rownr_t> Filter::renumberSubTable(
-    const casacore::Table& ms, const casacore::String& name,
-    const casacore::String& colName,
+    const casacore::Table& ms, const std::string& name,
+    const std::string& colName,
     const casacore::Vector<common::rownr_t>& removedAnt,
     const casacore::Vector<int>& antMap, common::rownr_t& nrId) const {
   // Exit if no such subtable.
