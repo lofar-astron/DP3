@@ -108,8 +108,13 @@ class DPInfo {
 
   /// Select a subset of the channels.
   /// @param start_channel Start channel, relative to the current first channel.
-  /// @param n_channels Number of channels to select.
-  void SelectChannels(unsigned int start_channel, unsigned int n_channels);
+  /// @param n_channels Number of channels in the selected range.
+  /// @param channel_step Keep every channel_step-th channel of the range,
+  ///        starting at start_channel. The number of selected channels
+  ///        becomes ceil(n_channels / channel_step). When the resulting
+  ///        channels are not adjacent, the meta data are marked as changed.
+  void SelectChannels(unsigned int start_channel, unsigned int n_channels,
+                      unsigned int channel_step = 1);
 
   /// Select a subset of the baselines.
   /// @param baselines A list with the indices of the baselines that must
@@ -166,6 +171,14 @@ class DPInfo {
    * Averaging does not affect this number.
    */
   unsigned int startchan() const { return start_channel_; }
+  /**
+   * Distance between two selected channels, in units of the channels at the
+   * time of the selection (like startchan()). It is the input measurement
+   * set channels for msin.chanstep. It is 1 unless only every Nth channel
+   * was selected, or when a single channel is left. Averaging does not affect
+   * this number.
+   */
+  unsigned int ChannelStep() const { return channel_step_; }
   /**
    * The number of channels that the input measurement set has. This
    * is from before any channel selection or averaging is done.
@@ -335,6 +348,7 @@ class DPInfo {
   std::string field_name_;
   unsigned int n_correlations_;
   unsigned int start_channel_;
+  unsigned int channel_step_;
   unsigned int original_n_channels_;
   unsigned int n_channels_;
   unsigned int channel_averaging_factor_;

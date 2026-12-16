@@ -51,6 +51,12 @@ BOOST_AUTO_TEST_CASE(fields_channel_selection) {
   BOOST_CHECK_EQUAL(channel_only.getRequiredFields(), kExpectedFields);
   BOOST_CHECK_EQUAL(channel_only.getProvidedFields(), kExpectedFields);
 
+  ParameterSet parset_step;
+  parset_step.add("chanstep", "2");
+  const Filter channel_step(parset_step, "");
+  BOOST_CHECK_EQUAL(channel_step.getRequiredFields(), kExpectedFields);
+  BOOST_CHECK_EQUAL(channel_step.getProvidedFields(), kExpectedFields);
+
   ParameterSet parset_remove_ant = parset;
   parset_remove_ant.add("remove", "true");
   const Filter remove_ant(parset_remove_ant, "");
@@ -199,9 +205,11 @@ class TestInput : public dp3::steps::MockInput {
 // Class to check result of averaging TestInput.
 class TestOutput : public dp3::steps::test::ThrowStep {
  public:
+  /// @param n_chan_out The number of channels in the selected range.
+  /// @param chan_step Every chan_step-th channel of the range is selected.
   TestOutput(std::size_t ntime, std::size_t nbl, std::size_t nchan,
              std::size_t ncorr, std::size_t nblout, std::size_t stchan,
-             std::size_t nchanOut, bool flag)
+             std::size_t n_chan_out, bool flag, std::size_t chan_step)
       : itsCount(0),
         itsNTime(ntime),
         itsNBl(nbl),
@@ -209,7 +217,8 @@ class TestOutput : public dp3::steps::test::ThrowStep {
         itsNCorr(ncorr),
         itsNBlOut(nblout),
         itsStChan(stchan),
-        itsNChanOut(nchanOut),
+        itsNChanOut((n_chan_out + chan_step - 1) / chan_step),
+        itsChanStep(chan_step),
         itsFlag(flag) {}
 
  private:
@@ -234,21 +243,19 @@ class TestOutput : public dp3::steps::test::ThrowStep {
     xt::xtensor<double, 2> uvw =
         xt::arange(itsCount * 100.0, (itsNBl * 3.0) + (itsCount * 100.0), 1.0)
             .reshape({itsNBl, 3});
-    BOOST_TEST(buffer->GetData() ==
-                   xt::view(data, xt::range(0, itsNBlOut),
-                            xt::range(itsStChan, itsStChan + itsNChanOut),
-                            xt::range(0, itsNCorr)),
+    auto channels =
+        xt::range(itsStChan, itsStChan + (itsNChanOut - 1) * itsChanStep + 1,
+                  itsChanStep);
+    BOOST_TEST(buffer->GetData() == xt::view(data, xt::range(0, itsNBlOut),
+                                             channels, xt::range(0, itsNCorr)),
                boost::test_tools::per_element());
-    BOOST_TEST(buffer->GetFlags() ==
-                   xt::view(flags, xt::range(0, itsNBlOut),
-                            xt::range(itsStChan, itsStChan + itsNChanOut),
-                            xt::range(0, itsNCorr)),
+    BOOST_TEST(buffer->GetFlags() == xt::view(flags, xt::range(0, itsNBlOut),
+                                              channels, xt::range(0, itsNCorr)),
                boost::test_tools::per_element());
-    BOOST_TEST(buffer->GetWeights() ==
-                   xt::view(weights, xt::range(0, itsNBlOut),
-                            xt::range(itsStChan, itsStChan + itsNChanOut),
-                            xt::range(0, itsNCorr)),
-               boost::test_tools::per_element());
+    BOOST_TEST(
+        buffer->GetWeights() == xt::view(weights, xt::range(0, itsNBlOut),
+                                         channels, xt::range(0, itsNCorr)),
+        boost::test_tools::per_element());
     BOOST_TEST(
         buffer->GetUvw() == xt::view(uvw, xt::range(0, itsNBlOut), xt::all()),
         boost::test_tools::per_element());
@@ -262,6 +269,16 @@ class TestOutput : public dp3::steps::test::ThrowStep {
   void updateInfo(const DPInfo& info) override {
     BOOST_CHECK_EQUAL(itsNChan, info.origNChan());
     BOOST_CHECK_EQUAL(itsNChanOut, info.nchan());
+    BOOST_CHECK_EQUAL(itsStChan, info.startchan());
+    // A single selected channel has no channel step.
+    BOOST_CHECK_EQUAL(itsNChanOut > 1 ? itsChanStep : 1, info.ChannelStep());
+    BOOST_REQUIRE_EQUAL(itsNChanOut, info.chanFreqs().size());
+    for (std::size_t i = 0; i < itsNChanOut; ++i) {
+      BOOST_CHECK_CLOSE(info.chanFreqs()[i],
+                        1050000.0 + (itsStChan + i * itsChanStep) * 100000.0,
+                        1.0e-10);
+      BOOST_CHECK_CLOSE(info.chanWidths()[i], 100000.0, 1.0e-10);
+    }
     BOOST_CHECK_EQUAL(itsNBlOut, info.nbaselines());
     BOOST_CHECK_EQUAL(itsNTime, info.ntime());
     BOOST_CHECK_EQUAL(5.0, info.timeInterval());
@@ -270,27 +287,29 @@ class TestOutput : public dp3::steps::test::ThrowStep {
   }
 
   std::size_t itsCount, itsNTime, itsNBl, itsNChan, itsNCorr, itsNBlOut,
-      itsStChan, itsNChanOut;
+      itsStChan, itsNChanOut, itsChanStep;
   bool itsFlag;
 };
 
 void TestChannelsOnly(std::size_t ntime, std::size_t nbl, std::size_t nchan,
                       std::size_t ncorr, std::size_t startchan,
-                      std::size_t nchanout, bool flag) {
+                      std::size_t nchanout, bool flag,
+                      std::size_t chanstep = 1) {
   auto in = std::make_shared<TestInput>(ntime, nbl, nchan, ncorr, flag);
   ParameterSet parset;
   parset.add("startchan", std::to_string(startchan));
   parset.add("nchan", std::to_string(nchanout) + "+nchan-nchan");
+  parset.add("chanstep", std::to_string(chanstep));
   auto filter = std::make_shared<Filter>(parset, "");
   auto out = std::make_shared<TestOutput>(ntime, nbl, nchan, ncorr, nbl,
-                                          startchan, nchanout, flag);
+                                          startchan, nchanout, flag, chanstep);
   dp3::steps::test::Execute({in, filter, out});
 }
 
 void TestChannelsAndBaselines(std::size_t ntime, std::size_t nbl,
                               std::size_t nchan, std::size_t ncorr,
                               std::size_t startchan, std::size_t nchanout,
-                              bool flag) {
+                              bool flag, std::size_t chanstep = 1) {
   BOOST_CHECK(nbl <=
               4);  // otherwise baseline selection removes more than the first
 
@@ -298,11 +317,12 @@ void TestChannelsAndBaselines(std::size_t ntime, std::size_t nbl,
   ParameterSet parset;
   parset.add("startchan", std::to_string(startchan) + "+nchan-nchan");
   parset.add("nchan", std::to_string(nchanout));
+  parset.add("chanstep", std::to_string(chanstep));
   // This removes the first baseline.
   parset.add("baseline", "[[rs01.s01,rs*]]");
   auto filter = std::make_shared<Filter>(parset, "");
   auto out = std::make_shared<TestOutput>(ntime, nbl, nchan, ncorr, 2,
-                                          startchan, nchanout, flag);
+                                          startchan, nchanout, flag, chanstep);
   dp3::steps::test::Execute({in, filter, out});
 }
 
@@ -320,6 +340,25 @@ BOOST_AUTO_TEST_CASE(filter_channels_3) {
 
 BOOST_AUTO_TEST_CASE(channels_and_baselines) {
   TestChannelsAndBaselines(10, 4, 32, 4, 2, 24, false);
+}
+
+BOOST_AUTO_TEST_CASE(filter_channel_step) {
+  // Channels 2, 6, ..., 22 of the range [2, 25].
+  TestChannelsOnly(10, 3, 32, 4, 2, 24, false, 4);
+  // Channels 1 and 4 of the range [1, 5]; the step does not divide the range.
+  TestChannelsOnly(10, 10, 30, 1, 1, 5, true, 3);
+  // A step larger than the range keeps only the first channel.
+  TestChannelsOnly(10, 3, 32, 4, 5, 3, false, 8);
+}
+
+BOOST_AUTO_TEST_CASE(channel_step_and_baselines) {
+  TestChannelsAndBaselines(10, 4, 32, 4, 2, 24, false, 3);
+}
+
+BOOST_AUTO_TEST_CASE(channel_step_zero) {
+  ParameterSet parset;
+  parset.add("chanstep", "0");
+  BOOST_CHECK_THROW(Filter(parset, ""), std::runtime_error);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

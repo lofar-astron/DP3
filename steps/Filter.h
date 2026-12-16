@@ -18,6 +18,10 @@
 namespace dp3::steps {
 /// @brief DP3 step to filter out baselines and channels
 
+/// The channels to keep are given by startchan and nchan (the channel range)
+/// and chanstep (keep every Nth channel of that range), like msin.startchan,
+/// msin.nchan and msin.chanstep.
+///
 /// This class is a InputStep step reading the data from a MeasurementSet.
 /// At the beginning it finds out the shape of the data; i.e., the
 /// number of correlations, channels, baselines, and time slots.
@@ -154,6 +158,7 @@ class Filter final : public Step {
   std::string itsName;
   std::string itsStartChanStr;  ///< startchan expression
   std::string itsNrChanStr;     ///< nchan expression
+  unsigned int itsChanStep;     ///< use every Nth channel of the range
   bool itsRemoveAnt;            ///< Remove from ANTENNA table?
   base::BaselineSelection itsBaselines;
   unsigned int itsStartChan;

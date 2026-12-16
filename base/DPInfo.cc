@@ -41,6 +41,7 @@ DPInfo::DPInfo(unsigned int n_correlations, unsigned int original_n_channels,
       field_name_(),
       n_correlations_(n_correlations),
       start_channel_(0),
+      channel_step_(1),
       original_n_channels_(original_n_channels),
       n_channels_(original_n_channels),
       channel_averaging_factor_(1),
@@ -360,9 +361,13 @@ void DPInfo::update(std::vector<unsigned int>&& timeAvg) {
   time_averaging_factors_ = std::move(timeAvg);
 }
 
-void DPInfo::SelectChannels(unsigned int start_channel,
-                            unsigned int n_channels) {
-  if (start_channel == 0 && n_channels == n_channels_) return;
+void DPInfo::SelectChannels(unsigned int start_channel, unsigned int n_channels,
+                            unsigned int channel_step) {
+  if (channel_step == 0) {
+    throw std::invalid_argument("Channel step must be at least 1.");
+  }
+  if (start_channel == 0 && n_channels == n_channels_ && channel_step == 1)
+    return;
 
   if (channel_frequencies_.size() != 1) {
     throw std::runtime_error("Channel selection does not support BDA");
@@ -383,23 +388,40 @@ void DPInfo::SelectChannels(unsigned int start_channel,
     throw std::invalid_argument("Channel range is out of bounds.");
   }
 
-  auto freqs_begin = channel_frequencies_.front().begin() + start_channel;
-  auto widths_begin = channel_widths_.front().begin() + start_channel;
-  auto resol_begin = resolutions_.front().begin() + start_channel;
-  auto effbw_begin = effective_bandwidth_.front().begin() + start_channel;
-  channel_frequencies_.front() =
-      std::vector<double>(freqs_begin, freqs_begin + n_channels);
-  channel_widths_.front() =
-      std::vector<double>(widths_begin, widths_begin + n_channels);
-  resolutions_.front() =
-      std::vector<double>(resol_begin, resol_begin + n_channels);
-  effective_bandwidth_.front() =
-      std::vector<double>(effbw_begin, effbw_begin + n_channels);
+  // Keep every channel_step-th channel of the range. The widths stay those of
+  // the kept channels, so the channel spacing becomes larger than the width.
+  // Written such that a very large step does not overflow.
+  const unsigned int n_selected =
+      n_channels == 0 ? 0 : (n_channels - 1) / channel_step + 1;
+  const auto select = [&](const std::vector<double>& values) {
+    std::vector<double> selected;
+    selected.reserve(n_selected);
+    for (unsigned int i = 0; i < n_selected; ++i) {
+      selected.push_back(values[start_channel + i * channel_step]);
+    }
+    return selected;
+  };
+  channel_frequencies_.front() = select(channel_frequencies_.front());
+  channel_widths_.front() = select(channel_widths_.front());
+  resolutions_.front() = select(resolutions_.front());
+  effective_bandwidth_.front() = select(effective_bandwidth_.front());
+  total_bandwidth_ = std::accumulate(effective_bandwidth_.front().begin(),
+                                     effective_bandwidth_.front().end(), 0.0);
 
   // Add the new start channel to an existing start_channel, so MSUpdater can
   // still update the correct channel(s) in the original input MS.
-  start_channel_ += start_channel;
-  n_channels_ = n_channels;
+  start_channel_ += start_channel * channel_step_;
+  // With a single channel, the channels are adjacent whatever the step, so
+  // that e.g. MSUpdater can still update it.
+  if (n_selected > 1) {
+    channel_step_ *= channel_step;
+  } else {
+    channel_step_ = 1;
+  }
+  // Non-adjacent channels no longer match the channels of the input MS, e.g.
+  // MSUpdater cannot write them back.
+  if (channel_step_ != 1) setMetaChanged();
+  n_channels_ = n_selected;
 }
 
 void DPInfo::SelectBaselines(const std::vector<unsigned int>& baselines) {

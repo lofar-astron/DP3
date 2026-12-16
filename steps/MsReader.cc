@@ -89,6 +89,7 @@ MsReader::MsReader(const casacore::MeasurementSet& ms,
           prefix + "extradatacolumns", std::vector<std::string>())),
       start_channel_expression_(parset.getString(prefix + "startchan", "0")),
       n_channels_expression_(parset.getString(prefix + "nchan", "0")),
+      channel_step_(parset.getUint(prefix + "chanstep", 1)),
       baseline_selection_(parset.getString(prefix + "baseline", std::string())),
       sort_(parset.getBool(prefix + "sort", false)),
       auto_weight_(parset.getBool(prefix + "autoweight", false)),
@@ -410,6 +411,7 @@ void MsReader::show(std::ostream& os) const {
        << start_channel_expression_ << ")\n";
     os << "  nchan:              " << getInfoOut().nchan() << "  ("
        << n_channels_expression_ << ")\n";
+    os << "  chanstep:           " << channel_step_ << '\n';
     os << "  ncorrelations:      " << getInfoOut().ncorr() << '\n';
     unsigned int nrbl = getInfoOut().nbaselines();
     os << "  nbaselines:         " << nrbl << '\n';
@@ -586,18 +588,30 @@ void MsReader::InitializeChannels(int spectralWindow) {
   std::tie(start_channel, n_channels) = ParseChannelSelection(
       start_channel_expression_, n_channels_expression_, getInfoOut().nchan());
 
-  use_all_channels_ = start_channel == 0 && n_channels == getInfoOut().nchan();
+  if (channel_step_ == 0) {
+    throw std::runtime_error("chanstep must be at least 1");
+  }
+  // Number of channels read: every channel_step_-th channel of the range.
+  // Written such that a very large step does not overflow.
+  const unsigned int n_selected_channels =
+      n_channels == 0 ? 0 : (n_channels - 1) / channel_step_ + 1;
+
+  use_all_channels_ = start_channel == 0 &&
+                      n_channels == getInfoOut().nchan() && channel_step_ == 1;
   // Take subset of channel frequencies if needed.
   // Form the slicer to get channels and correlations from column.
-  column_slicer_ = Slicer(IPosition(2, 0, start_channel),
-                          IPosition(2, getInfoOut().ncorr(), n_channels));
+  column_slicer_ =
+      Slicer(IPosition(2, 0, start_channel),
+             IPosition(2, getInfoOut().ncorr(), n_selected_channels),
+             IPosition(2, 1, channel_step_));
   // Form the slicer to get channels, corrs, and baselines from array.
   array_slicer_ = Slicer(IPosition(3, 0, start_channel, 0),
-                         IPosition(3, getInfoOut().ncorr(), n_channels,
-                                   getInfoOut().nbaselines()));
+                         IPosition(3, getInfoOut().ncorr(), n_selected_channels,
+                                   getInfoOut().nbaselines()),
+                         IPosition(3, 1, channel_step_, 1));
 
   ReadChannelProperties(spectralWindow);
-  GetWritableInfoOut().SelectChannels(start_channel, n_channels);
+  GetWritableInfoOut().SelectChannels(start_channel, n_channels, channel_step_);
 }
 
 void MsReader::SelectBaselines() {

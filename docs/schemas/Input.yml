@@ -44,6 +44,11 @@ inputs:
     type: integer
     doc: >-
       Number of channels to use from the input MS (0 means till the end). It can be an expression with ``nchan`` (nr of input channels) as parameter. E.g.  ``15*nchan/16``.
+  msin&#46;chanstep:
+    default: 1
+    type: integer
+    doc: >-
+      Use every Nth channel of the channel range given by ``msin.startchan`` and ``msin.nchan``. E.g. ``msin.startchan=1 msin.chanstep=4`` reads channels 1, 5, 9, etc. The channel widths are kept, so the channel spacing becomes larger than the channel width. A step larger than 1 cannot be used when updating the input MS (``msout=.``), with a ``wscleanwriter`` step, when reading multiple MSs or when reading a BDA MS.
   msin&#46;starttime:
     default: first time in MS
     type: string

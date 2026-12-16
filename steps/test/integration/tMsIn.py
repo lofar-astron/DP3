@@ -12,7 +12,7 @@ import pytest
 sys.path.append(".")
 
 import testconfig as tcf
-from utils import assert_taql, run_in_tmp_path, untar
+from utils import assert_taql, run_dp3, run_in_tmp_path, untar
 
 """
 Script can be invoked in two ways:
@@ -177,3 +177,44 @@ def test_multimsin_orderms(make_multiple_bands, order_ms):
         assert_taql(taql_command, 1)
     else:
         assert_taql(taql_command, 0)
+
+
+def test_channel_step():
+    """
+    With startchan=1, nchan=7 and chanstep=3, DP3 reads channels 1, 4 and 7.
+    Their frequencies, widths, data, flags and weights must equal those of
+    channels 1, 4 and 7 in a full read.
+    """
+    run_dp3([f"msin={MSIN}", "msout=full.MS", "steps=[]"])
+    # Channels 1, 4 and 7 of the 8 channels.
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msout=step.MS",
+            "steps=[]",
+            "msin.startchan=1",
+            "msin.nchan=7",
+            "msin.chanstep=3",
+        ]
+    )
+
+    assert_taql("select from step.MS::SPECTRAL_WINDOW where NUM_CHAN != 3")
+    # The total bandwidth is that of the selected channels.
+    assert_taql(
+        "select from step.MS::SPECTRAL_WINDOW"
+        " where not near(TOTAL_BANDWIDTH, sum(EFFECTIVE_BW))"
+    )
+    assert_taql(
+        "select from step.MS::SPECTRAL_WINDOW t1, full.MS::SPECTRAL_WINDOW t2"
+        " where near(t1.TOTAL_BANDWIDTH, t2.TOTAL_BANDWIDTH)"
+    )
+    for column in ["CHAN_FREQ", "CHAN_WIDTH", "RESOLUTION", "EFFECTIVE_BW"]:
+        assert_taql(
+            "select from step.MS::SPECTRAL_WINDOW t1, full.MS::SPECTRAL_WINDOW t2"
+            f" where not all(t1.{column} == t2.{column}[1::3])"
+        )
+    for column in ["DATA", "FLAG", "WEIGHT_SPECTRUM"]:
+        assert_taql(
+            "select from step.MS t1, full.MS t2"
+            f" where not all(t1.{column} == t2.{column}[1::3,])"
+        )

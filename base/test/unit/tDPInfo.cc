@@ -5,6 +5,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <limits>
+
 #include <casacore/ms/MeasurementSets/MeasurementSet.h>
 
 #include <EveryBeam/everybeam.h>
@@ -186,11 +188,92 @@ BOOST_AUTO_TEST_CASE(select_channels) {
   BOOST_CHECK_NO_THROW(info.SelectChannels(kStartChannel, kNChannel));
   BOOST_CHECK(info.startchan() == kStartChannel);
   BOOST_CHECK(info.nchan() == kNChannel);
+  // The total bandwidth is that of the selected channel.
+  BOOST_TEST(info.totalBW() == kWidths[1]);
 
   // Try to select only the second channel again.
   // This should fail because only one channel is left.
   BOOST_CHECK_THROW(info.SelectChannels(kStartChannel, kNChannel),
                     std::invalid_argument);
+}
+
+BOOST_AUTO_TEST_CASE(select_channels_with_step) {
+  DPInfo info;
+  const std::vector<double> kFrequencies{10.0, 20.0, 30.0, 40.0, 50.0,
+                                         60.0, 70.0, 80.0, 90.0, 100.0};
+  const std::vector<double> kWidths{1.0, 2.0, 3.0, 4.0, 5.0,
+                                    6.0, 7.0, 8.0, 9.0, 10.0};
+  const std::vector<double> kResolutions{1.5, 2.5, 3.5, 4.5, 5.5,
+                                         6.5, 7.5, 8.5, 9.5, 10.5};
+  const std::vector<double> kEffectiveBandwidths{0.5, 1.5, 2.5, 3.5, 4.5,
+                                                 5.5, 6.5, 7.5, 8.5, 9.5};
+  info.setChannels(std::vector<double>(kFrequencies),
+                   std::vector<double>(kWidths),
+                   std::vector<double>(kResolutions),
+                   std::vector<double>(kEffectiveBandwidths), 55.0, 0);
+  BOOST_TEST(info.ChannelStep() == 1u);
+
+  BOOST_CHECK_THROW(info.SelectChannels(1, 9, 0), std::invalid_argument);
+
+  // A selection of adjacent channels does not change the meta data.
+  BOOST_CHECK_NO_THROW(info.SelectChannels(0, 9, 1));
+  BOOST_TEST(!info.metaChanged());
+
+  // Select channels 1, 4 and 7 of the range [1, 9].
+  BOOST_CHECK_NO_THROW(info.SelectChannels(1, 8, 3));
+  BOOST_TEST(info.startchan() == 1u);
+  BOOST_TEST(info.ChannelStep() == 3u);
+  BOOST_TEST(info.metaChanged());
+  BOOST_TEST(info.nchan() == 3u);
+  BOOST_TEST(info.chanFreqs() == std::vector<double>({20.0, 50.0, 80.0}));
+  BOOST_TEST(info.chanWidths() == std::vector<double>({2.0, 5.0, 8.0}));
+  BOOST_TEST(info.resolutions() == std::vector<double>({2.5, 5.5, 8.5}));
+  BOOST_TEST(info.effectiveBW() == std::vector<double>({1.5, 4.5, 7.5}));
+  BOOST_TEST(info.totalBW() == 1.5 + 4.5 + 7.5);
+
+  // A further selection is relative to the selected channels. Selecting the
+  // second channel and its next channel gives input channel 4 and 7 with an
+  // effective channel step of 3.
+  BOOST_CHECK_NO_THROW(info.SelectChannels(1, 2, 1));
+  BOOST_TEST(info.startchan() == 4u);
+  BOOST_TEST(info.ChannelStep() == 3u);
+  BOOST_TEST(info.chanFreqs() == std::vector<double>({50.0, 80.0}));
+
+  // With a single selected channel, the channels are adjacent whatever the
+  // step.
+  BOOST_CHECK_NO_THROW(info.SelectChannels(0, 2, 2));
+  BOOST_TEST(info.startchan() == 4u);
+  BOOST_TEST(info.ChannelStep() == 1u);
+  BOOST_TEST(info.nchan() == 1u);
+  BOOST_TEST(info.chanFreqs() == std::vector<double>({50.0}));
+}
+
+BOOST_AUTO_TEST_CASE(select_channels_with_steps_combined) {
+  DPInfo info;
+  info.setChannels(std::vector<double>{10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0,
+                                       80.0, 90.0, 100.0},
+                   std::vector<double>(10, 1.0));
+  // Channels 0, 2, 4, 6 and 8.
+  BOOST_CHECK_NO_THROW(info.SelectChannels(0, 10, 2));
+  BOOST_TEST(info.ChannelStep() == 2u);
+  // Channels 1 and 3 of those, which are input channels 2 and 6.
+  BOOST_CHECK_NO_THROW(info.SelectChannels(1, 4, 2));
+  BOOST_TEST(info.startchan() == 2u);
+  BOOST_TEST(info.ChannelStep() == 4u);
+  BOOST_TEST(info.chanFreqs() == std::vector<double>({30.0, 70.0}));
+}
+
+BOOST_AUTO_TEST_CASE(select_channels_with_large_step) {
+  DPInfo info;
+  info.setChannels(std::vector<double>{10.0, 20.0, 30.0},
+                   std::vector<double>(3, 1.0));
+  BOOST_CHECK_NO_THROW(
+      info.SelectChannels(1, 2, std::numeric_limits<unsigned int>::max()));
+  BOOST_TEST(info.nchan() == 1u);
+  BOOST_TEST(info.startchan() == 1u);
+  BOOST_TEST(info.ChannelStep() == 1u);
+  BOOST_TEST(!info.metaChanged());
+  BOOST_TEST(info.chanFreqs() == std::vector<double>({20.0}));
 }
 
 BOOST_AUTO_TEST_CASE(set_bda_channels) {

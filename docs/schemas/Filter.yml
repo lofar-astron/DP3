@@ -25,6 +25,15 @@ inputs:
       Number of channels to use from the input MS (0 means till the end). 
       It can be an expression with ``nchan`` (nr of input channels) as 
       parameter. E.g. ``15*nchan/16``
+  chanstep:
+    default: 1
+    type: integer
+    doc: >-
+      Keep every Nth channel of the channel range given by ``startchan``
+      and ``nchan``. E.g. ``startchan=1 chanstep=4`` keeps channels 1, 5,
+      9, etc. The channel widths are kept, so the channel spacing becomes
+      larger than the channel width. Updating the input MS (``msout=.``) is
+      not possible with a step larger than 1.
   baseline:
     default: "\"\""
     type: string

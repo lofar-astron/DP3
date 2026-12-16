@@ -8,6 +8,8 @@
 
 #include <iomanip>
 
+#include <aocommon/logger.h>
+
 #include <boost/algorithm/string/trim.hpp>
 #include <casacore/casa/BasicSL/String.h>
 #include <casacore/casa/Quanta.h>
@@ -106,6 +108,14 @@ void Averager::updateInfo(const base::DPInfo& infoIn) {
   }
 
   itsNoAvg = (itsNChanAvg == 1 && itsNTimeAvg == 1);
+
+  if (itsNChanAvg > 1 && infoIn.ChannelStep() > 1) {
+    aocommon::Logger::Warn
+        << "Averager " << itsName << " averages channels of a selection with "
+        << "a channel step (chanstep) of " << infoIn.ChannelStep()
+        << ": the width of an averaged channel is the sum of the widths, "
+           "which is less than the frequency range that it covers.\n";
+  }
 
   // Adapt averaging to available nr of channels and times.
   itsNTimeAvg = std::min(itsNTimeAvg, infoIn.ntime());

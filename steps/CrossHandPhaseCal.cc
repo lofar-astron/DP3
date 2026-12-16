@@ -271,8 +271,11 @@ bool CrossHandPhaseCal::process(std::unique_ptr<base::DPBuffer> buffer) {
           "baseline");
     }
     model_column_->getColumnCells(row_numbers, ms_model, true);
+    // The selected channels are every channel_step_-th channel from
+    // start_channel_ in the MS.
     if (ms_model.nrow() != n_correlations ||
-        ms_model.ncolumn() < start_channel_ + n_channels) {
+        ms_model.ncolumn() <=
+            start_channel_ + (n_channels - 1) * getInfoOut().ChannelStep()) {
       throw std::runtime_error(
           "CrossHandPhaseCal: model column shape does not match the selected "
           "data channels. For multiple input MeasurementSets, add " +
@@ -310,7 +313,9 @@ bool CrossHandPhaseCal::process(std::unique_ptr<base::DPBuffer> buffer) {
         const auto model_at = [&](size_t correlation) {
           return buffered_model
                      ? (*buffered_model)(baseline, channel, correlation)
-                     : ms_model(correlation, start_channel_ + channel,
+                     : ms_model(correlation,
+                                start_channel_ +
+                                    channel * getInfoOut().ChannelStep(),
                                 baseline);
         };
         const std::complex<float> m_xy = model_at(xy_index_);
