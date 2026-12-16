@@ -34,6 +34,8 @@ namespace dp3::steps {
 ///  <li> msin.autoweight: calculate weights from autocorrelations? [no]
 ///  <li> msin.startchan: first channel to use [0]
 ///  <li> msin.nchan: number of channels to use [all]
+///  <li> msin.chanstep: use every Nth channel of the channel range given by
+///           msin.startchan and msin.nchan [1]
 ///  <li> msin.useflag: use the existing flags? [yes]
 ///  <li> msin.datacolumn: the data column to use (measured visibilities) [DATA]
 ///  <li> msin.extradatacolumns: the extra data columns to use. Could be used to
@@ -66,8 +68,8 @@ namespace dp3::steps {
 ///  <tr>
 ///   <td>DATA</td>
 ///   <td>The visibility data as [ncorr,nchan,nbaseline]. Only the
-///       part given by startchan and nchan is read. If a time slot is
-///       inserted, all its data are zero.
+///       part given by startchan, nchan and chanstep is read. If a time slot
+///       is inserted, all its data are zero.
 ///   </td>
 ///  </tr>
 ///  <tr>
@@ -228,6 +230,7 @@ class MsReader : public InputStep {
   std::vector<std::string> extra_data_column_names_;
   std::string start_channel_expression_{"0"};
   std::string n_channels_expression_{"0"};
+  unsigned int channel_step_{1};  ///< use every Nth channel of the range
   std::string baseline_selection_{};
   bool sort_{false};         ///< sort needed on time,baseline?
   bool auto_weight_{false};  ///< calculate weights from autocorr?

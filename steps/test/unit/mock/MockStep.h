@@ -18,6 +18,12 @@ class MockStep : public test::ThrowStep {
   ~MockStep() override {}
 
   /**
+   * Stores the info, such that tests can check the info that the previous
+   * step passes, using getInfoIn().
+   */
+  void updateInfo(const base::DPInfo& info) override { Step::updateInfo(info); }
+
+  /**
    * Mocked process() function for regular buffers.
    * Adds the regular buffer to an internal list. Use GetRegularBuffers for
    * accessing them.

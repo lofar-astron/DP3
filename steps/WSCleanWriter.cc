@@ -65,6 +65,12 @@ aocommon::BandData WSCleanWriter::GetBand(size_t start_channel,
 }
 
 void WSCleanWriter::StartReorder() {
+  // The channel ranges below assume adjacent channels.
+  if (getInfoOut().ChannelStep() != 1) {
+    throw std::runtime_error(
+        "WSCleanWriter does not support a channel selection with a channel "
+        "step (chanstep) larger than 1");
+  }
   data_desc_id_ = getInfoOut().spectralWindow();
 
   std::vector<schaapcommon::reordering::ChannelRange> channel_ranges;

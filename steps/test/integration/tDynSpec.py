@@ -266,3 +266,45 @@ def test_dynspec_with_flags(mock_source_list, mock_sky_model):
         assert not np.allclose(
             stokes_i_spectrum[:, 1:], 0, atol=test_tolerance
         )
+
+
+def test_dynspec_channel_gaps(mock_source_list):
+    """
+    The frequency increment of the dynamic spectrum is the channel spacing,
+    also when only every second channel is read.
+    """
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msin.chanstep=2",
+            f"msout={MSOUT}",
+            "steps=[dynspec]",
+            f"dynspec.sourcelist={MOCK_SOURCE_LIST}",
+        ]
+    )
+
+    with casacore.tables.table(f"{MSOUT}::SPECTRAL_WINDOW") as spw:
+        frequencies = spw.getcell("CHAN_FREQ", 0)
+        widths = spw.getcell("CHAN_WIDTH", 0)
+    assert np.isclose(frequencies[1] - frequencies[0], 2 * widths[0])
+    with fits.open(format_dynspec_fits_name(MOCK_SOURCES[0])) as hdu_list:
+        header = hdu_list[0].header
+        assert header["NAXIS2"] == len(frequencies)
+        assert np.isclose(header["CRVAL2"], frequencies[0])
+        assert np.isclose(header["CDELT2"], frequencies[1] - frequencies[0])
+
+
+def test_dynspec_irregular_channels(mock_source_list):
+    """Unevenly spaced channels are refused."""
+    get_taql_result(
+        f"update {MSIN}::SPECTRAL_WINDOW set CHAN_FREQ[0]=CHAN_FREQ[0]-1e5"
+    )
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            f"msout={MSOUT}",
+            "steps=[dynspec]",
+            f"dynspec.sourcelist={MOCK_SOURCE_LIST}",
+        ],
+        must_fail=True,
+    )

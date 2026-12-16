@@ -50,6 +50,10 @@ MultiMsReader::MultiMsReader(const std::vector<std::string>& msNames,
     throw std::runtime_error(
         "nchan is not supported when reading multiple MeasurementSets.");
 
+  if (parset.getUint(prefix + "chanstep", 1) != 1)
+    throw std::runtime_error(
+        "chanstep is not supported when reading multiple MeasurementSets.");
+
   // Inherited members from MsReader must be initialized here.
   const bool allow_missing_data = parset.getBool(prefix + "missingdata", false);
 

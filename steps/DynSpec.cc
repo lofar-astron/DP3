@@ -153,6 +153,13 @@ DynSpec::DynSpec(const common::ParameterSet& parset, const std::string& prefix)
 void DynSpec::updateInfo(const DPInfo& info_in) {
   Step::updateInfo(info_in);
 
+  // The FITS frequency axis needs evenly spaced channels. The spacing may be
+  // larger than the channel width, e.g. when only every Nth channel is used.
+  if (!info_in.channelsAreRegular()) {
+    throw std::runtime_error(
+        "DynSpec requires evenly spaced channels of equal width");
+  }
+
   // Propagate DPInfo to substeps
   if (subtract_sources_) {
     model_step_->setInfo(info_in);
@@ -302,9 +309,12 @@ void DynSpec::WriteSpectraToDisk() {
   dynspec_writer.InitializeTimeAxis(getInfoOut().ntime(),
                                     getInfoOut().timeInterval(),
                                     getInfoOut().firstTime());
-  dynspec_writer.InitializeFrequencyAxis(getInfoOut().nchan(),
-                                         getInfoOut().chanWidths().at(0),
-                                         getInfoOut().chanFreqs().at(0));
+  const std::vector<double>& frequencies = getInfoOut().chanFreqs();
+  const double channel_spacing = frequencies.size() > 1
+                                     ? frequencies[1] - frequencies[0]
+                                     : getInfoOut().chanWidths().at(0);
+  dynspec_writer.InitializeFrequencyAxis(getInfoOut().nchan(), channel_spacing,
+                                         frequencies.at(0));
   const std::string ms_name = getInfoOut().msName();
   const std::string fits_origin = "DP3/DynSpec";
   const std::string fits_origin_comment =

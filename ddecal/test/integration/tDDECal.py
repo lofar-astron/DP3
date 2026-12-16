@@ -1661,3 +1661,60 @@ def test_tec_with_dd_intervals():
         assert sol_file["sol000/tec000/freq"].shape == (n_channels,)
         assert sol_file["sol000/tec000/ant"].shape == (n_antennas,)
         assert sol_file["sol000/tec000/dir"].shape == (n_directions,)
+
+
+def test_channel_step():
+    """
+    A DDECal solve on every Nth channel gives the same solutions as a solve on
+    an MS that holds only those channels.
+    """
+    # Make an MS with only channels 1, 4 and 7 of the 8 channels, without
+    # using chanstep.
+    channels = [1, 4, 7]
+    for channel in channels:
+        run_dp3(
+            [
+                f"msin={MSIN}",
+                f"msout=channel{channel}.MS",
+                "steps=[]",
+                f"msin.startchan={channel}",
+                "msin.nchan=1",
+            ]
+        )
+    channel_mss = ",".join(f"channel{channel}.MS" for channel in channels)
+    run_dp3([f"msin=[{channel_mss}]", "msout=channels.MS", "steps=[]"])
+
+    ddecal_arguments = [
+        "msout=",
+        "steps=[ddecal]",
+        f"ddecal.sourcedb={SKYMODEL}",
+        "ddecal.mode=diagonal",
+        "ddecal.solint=2",
+        "ddecal.nchan=1",
+    ]
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msin.startchan=1",
+            "msin.chanstep=3",
+            "ddecal.h5parm=step.h5",
+        ]
+        + ddecal_arguments
+    )
+    run_dp3(
+        ["msin=channels.MS", "ddecal.h5parm=channels.h5"] + ddecal_arguments
+    )
+
+    with h5py.File("step.h5", "r") as step, h5py.File(
+        "channels.h5", "r"
+    ) as reference:
+        for soltab in ["amplitude000", "phase000"]:
+            step_soltab = step[f"sol000/{soltab}"]
+            reference_soltab = reference[f"sol000/{soltab}"]
+            assert step_soltab["freq"].shape == (len(channels),)
+            np.testing.assert_allclose(
+                step_soltab["freq"][:], reference_soltab["freq"][:]
+            )
+            np.testing.assert_allclose(
+                step_soltab["val"][:], reference_soltab["val"][:], rtol=1e-6
+            )

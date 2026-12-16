@@ -8,6 +8,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <stdexcept>
 #include <tuple>
 
 #include <casacore/tables/Tables/ScalarColumn.h>
@@ -39,13 +40,20 @@ Filter::Filter(const common::ParameterSet& parset, const std::string& prefix)
     : itsName(prefix),
       itsStartChanStr(parset.getString(prefix + "startchan", "0")),
       itsNrChanStr(parset.getString(prefix + "nchan", "0")),
+      itsChanStep(parset.getUint(prefix + "chanstep", 1)),
       itsRemoveAnt(parset.getBool(prefix + "remove", false)),
       itsBaselines(parset, prefix),
-      itsDoSelect(false) {}
+      itsDoSelect(false) {
+  if (itsChanStep == 0) {
+    throw std::runtime_error("Filter " + itsName +
+                             ": chanstep must be at least 1");
+  }
+}
 
 Filter::Filter(const base::BaselineSelection& baselines)
     : itsStartChanStr("0"),
       itsNrChanStr("0"),
+      itsChanStep(1),
       itsRemoveAnt(false),
       itsBaselines(baselines),
       itsDoSelect(false) {}
@@ -61,8 +69,8 @@ common::Fields Filter::getProvidedFields() const {
   // itsDoSelect here, since updateInfo() sets it and getRequiredFields() may be
   // called before updateInfo().
   common::Fields fields;
-  if (itsStartChanStr != "0" || itsNrChanStr != "0" || itsRemoveAnt ||
-      itsBaselines.hasSelection()) {
+  if (itsStartChanStr != "0" || itsNrChanStr != "0" || itsChanStep != 1 ||
+      itsRemoveAnt || itsBaselines.hasSelection()) {
     fields |= kDataField | kFlagsField | kWeightsField;
 
     if (itsRemoveAnt || itsBaselines.hasSelection()) {
@@ -79,7 +87,8 @@ void Filter::updateInfo(const base::DPInfo& infoIn) {
   std::tie(itsStartChan, nrChan) = MsReader::ParseChannelSelection(
       itsStartChanStr, itsNrChanStr, getInfoOut().nchan());
 
-  itsDoSelect = itsStartChan > 0 || nrChan < getInfoOut().nchan();
+  itsDoSelect =
+      itsStartChan > 0 || nrChan < getInfoOut().nchan() || itsChanStep > 1;
 
   // Handle possible baseline selection.
   if (itsBaselines.hasSelection()) {
@@ -98,7 +107,7 @@ void Filter::updateInfo(const base::DPInfo& infoIn) {
   }
 
   // Update the DPInfo object.
-  GetWritableInfoOut().SelectChannels(itsStartChan, nrChan);
+  GetWritableInfoOut().SelectChannels(itsStartChan, nrChan, itsChanStep);
   if (!itsSelBL.empty()) GetWritableInfoOut().SelectBaselines(itsSelBL);
   if (itsRemoveAnt) GetWritableInfoOut().RemoveUnusedAntennas();
 }
@@ -109,6 +118,7 @@ void Filter::show(std::ostream& os) const {
      << '\n';
   os << "  nchan:          " << getInfoOut().nchan() << "  (" << itsNrChanStr
      << ')' << '\n';
+  os << "  chanstep:       " << itsChanStep << '\n';
   itsBaselines.show(os);
   os << "  remove:         " << itsRemoveAnt << '\n';
 }
@@ -147,18 +157,15 @@ bool Filter::process(std::unique_ptr<DPBuffer> buffer) {
     // make them contiguous.
     // UVW is a straight copy with no filtering because it is not dependent on
     // channel.
-    filter_buffer->GetData() =
-        xt::view(data, xt::all(),
-                 xt::range(itsStartChan, itsStartChan + getInfoOut().nchan()),
-                 xt::all());
-    filter_buffer->GetFlags() =
-        xt::view(flags, xt::all(),
-                 xt::range(itsStartChan, itsStartChan + getInfoOut().nchan()),
-                 xt::all());
+    // Not const, since xt::view does not accept a const range adaptor.
+    auto channels =
+        xt::range(itsStartChan,
+                  itsStartChan + (getInfoOut().nchan() - 1) * itsChanStep + 1,
+                  itsChanStep);
+    filter_buffer->GetData() = xt::view(data, xt::all(), channels, xt::all());
+    filter_buffer->GetFlags() = xt::view(flags, xt::all(), channels, xt::all());
     filter_buffer->GetWeights() =
-        xt::view(weights, xt::all(),
-                 xt::range(itsStartChan, itsStartChan + getInfoOut().nchan()),
-                 xt::all());
+        xt::view(weights, xt::all(), channels, xt::all());
     filter_buffer->GetUvw() = xt::view(uvws, xt::all(), xt::all());
     filter_buffer->SetRowNumbers(buffer->GetRowNumbers());
   } else {
@@ -174,24 +181,33 @@ bool Filter::process(std::unique_ptr<DPBuffer> buffer) {
     bool* toFlag = filter_buffer->GetFlags().data();
     float* toWeight = filter_buffer->GetWeights().data();
     double* toUVW = filter_buffer->GetUvw().data();
-    std::size_t off = data.shape(2) * itsStartChan;  // offset of first channel
+    const std::size_t n_correlations = data.shape(2);
+    // offset of first channel
+    const std::size_t off = n_correlations * itsStartChan;
     const std::complex<float>* frData = data.data() + off;
     const bool* frFlag = flags.data() + off;
     const float* frWeight = weights.data() + off;
     const double* frUVW = uvws.data();
-    int ndfr = data.shape(2) * data.shape(1);
-    int ndto =
-        filter_buffer->GetData().shape(2) * filter_buffer->GetData().shape(1);
+    const std::size_t ndfr = n_correlations * data.shape(1);
+    const std::size_t chan_offset = n_correlations * itsChanStep;
+    // Adjacent channels are copied in one block per baseline. With a channel
+    // step, the selected channels are not adjacent and are copied one by one.
+    const std::size_t n_blocks = itsChanStep == 1 ? 1 : getInfoOut().nchan();
+    const std::size_t block_size =
+        n_correlations * (itsChanStep == 1 ? getInfoOut().nchan() : 1);
     for (std::size_t i = 0; i < itsSelBL.size(); ++i) {
       if (!buffer->GetRowNumbers().empty()) {
         rowNrs[i] = buffer->GetRowNumbers()[itsSelBL[i]];
       }
-      std::copy_n(frData + itsSelBL[i] * ndfr, ndto, toData);
-      toData += ndto;
-      std::copy_n(frFlag + itsSelBL[i] * ndfr, ndto, toFlag);
-      toFlag += ndto;
-      std::copy_n(frWeight + itsSelBL[i] * ndfr, ndto, toWeight);
-      toWeight += ndto;
+      for (std::size_t block = 0; block < n_blocks; ++block) {
+        const std::size_t from = itsSelBL[i] * ndfr + block * chan_offset;
+        std::copy_n(frData + from, block_size, toData);
+        toData += block_size;
+        std::copy_n(frFlag + from, block_size, toFlag);
+        toFlag += block_size;
+        std::copy_n(frWeight + from, block_size, toWeight);
+        toWeight += block_size;
+      }
       std::copy_n(frUVW + itsSelBL[i] * 3, 3, toUVW);
       toUVW += 3;
     }

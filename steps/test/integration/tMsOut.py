@@ -401,3 +401,15 @@ def test_stokes_i_ms(stokes_i_data_fixture):
 
     taql_command = f"select from {MSIN} where not all(COMPRESSED_STOKES_I_DATA==STOKES_I_DATA)"
     assert_taql(taql_command)
+
+
+def test_update_with_channel_step():
+    """
+    DP3 exits with an error when updating the input MS with a channel step,
+    because the selected channels do not match those of the input MS.
+    """
+    output = run_dp3(
+        [f"msin={MSIN}", "msout=.", "steps=[]", "msin.chanstep=2"],
+        must_fail=True,
+    )
+    assert b"is not possible because meta data changes" in output

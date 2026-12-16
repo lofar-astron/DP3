@@ -7,6 +7,8 @@
 - Support initial H5Parm solutions in BdaDdeCal.
 - Add a cadence imaging step that uses WSClean its in-memory interface.
 - Add Python bindings for creating and storing EveryBeam telescope objects.
+- Add `msin.chanstep` to read every Nth channel of the selected channel range. A channel selection now also sets the total bandwidth (`TOTAL_BANDWIDTH` of a written MS) to that of the selected channels; it was that of all channels. The dynspec step takes the frequency increment of its FITS files from the channel spacing instead of the channel width, and refuses unevenly spaced channels.
+- Add `chanstep` to the filter step to keep every Nth channel, for example after averaging.
 
 ### Improvements
 

@@ -6,6 +6,7 @@
 
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 
@@ -69,6 +70,20 @@ class FixtureCopyAndAddExtraData : FixtureDirectory {
         " ADD COLUMN MODEL_DATA C4 shape=[4,16], MODEL_DATA_2 C4 shape=[4,16]");
     casacore::tableCommand("UPDATE " + kCopyMs + " SET MODEL_DATA=2*DATA+5");
     casacore::tableCommand("UPDATE " + kCopyMs + " SET MODEL_DATA_2=3*DATA+8");
+  }
+};
+
+class FixtureCopyAndAddWeightSpectrum : FixtureDirectory {
+ public:
+  FixtureCopyAndAddWeightSpectrum() : FixtureDirectory() {
+    Table(kInputMs).deepCopy(kCopyMs, Table::New);
+    casacore::tableCommand("ALTER TABLE " + kCopyMs +
+                           " ADD COLUMN WEIGHT_SPECTRUM R4 shape=[4,16],"
+                           " MODEL_DATA C4 shape=[4,16]");
+    // Use values that differ per channel.
+    casacore::tableCommand("UPDATE " + kCopyMs +
+                           " SET WEIGHT_SPECTRUM=abs(DATA)+1,"
+                           " MODEL_DATA=2*DATA+5");
   }
 };
 
@@ -333,6 +348,105 @@ BOOST_FIXTURE_TEST_CASE(observation_info, FixtureDirectory) {
   BOOST_TEST(info.GetTelescopeName() == "WSRT");
   BOOST_TEST(info.GetObserver() == "ReadDZB v3.0 (2000/07/11 12:34)");
   BOOST_TEST(info.GetFieldName() == "3C343.1");
+}
+
+/// Reads kCopyMs with the given channel selection and returns the step that
+/// received the info and buffers of the reader.
+std::shared_ptr<dp3::steps::MockStep> ReadChannels(unsigned int start_channel,
+                                                   unsigned int n_channels,
+                                                   unsigned int channel_step) {
+  const casacore::MeasurementSet ms(kCopyMs,
+                                    casacore::TableLock::AutoNoReadLocking);
+  ParameterSet parset;
+  parset.add("msin", kCopyMs);
+  parset.add("msin.extradatacolumns", "[MODEL_DATA]");
+  parset.add("msin.startchan", std::to_string(start_channel));
+  parset.add("msin.nchan", std::to_string(n_channels));
+  parset.add("msin.chanstep", std::to_string(channel_step));
+
+  MsReader reader(ms, parset, "msin.");
+  reader.setFieldsToRead(dp3::steps::Step::kDataField |
+                         dp3::steps::Step::kFlagsField |
+                         dp3::steps::Step::kWeightsField);
+  auto mock_step = std::make_shared<dp3::steps::MockStep>();
+  reader.setNextStep(mock_step);
+  reader.setInfo(dp3::base::DPInfo());
+  while (reader.process(std::make_unique<DPBuffer>())) {
+  }
+  reader.finish();
+  return mock_step;
+}
+
+BOOST_FIXTURE_TEST_CASE(channel_step, FixtureCopyAndAddWeightSpectrum) {
+  // Every 4th channel of the range [1, 14] gives channels 1, 5, 9 and 13.
+  const std::vector<std::size_t> kChannels{1, 5, 9, 13};
+
+  const std::shared_ptr<dp3::steps::MockStep> full_step = ReadChannels(0, 0, 1);
+  const dp3::base::DPInfo& full_info = full_step->getInfoIn();
+  const std::shared_ptr<dp3::steps::MockStep> step = ReadChannels(1, 14, 4);
+  const dp3::base::DPInfo& info = step->getInfoIn();
+
+  BOOST_TEST(full_info.nchan() == 16u);
+  BOOST_TEST(info.nchan() == kChannels.size());
+  BOOST_TEST(info.startchan() == 1u);
+  BOOST_TEST(info.ChannelStep() == 4u);
+  BOOST_TEST(info.origNChan() == 16u);
+  for (std::size_t i = 0; i < kChannels.size(); ++i) {
+    BOOST_TEST(info.chanFreqs()[i] == full_info.chanFreqs()[kChannels[i]]);
+    BOOST_TEST(info.chanWidths()[i] == full_info.chanWidths()[kChannels[i]]);
+    BOOST_TEST(info.resolutions()[i] == full_info.resolutions()[kChannels[i]]);
+    BOOST_TEST(info.effectiveBW()[i] == full_info.effectiveBW()[kChannels[i]]);
+  }
+
+  const std::vector<std::unique_ptr<DPBuffer>>& full_buffers =
+      full_step->GetRegularBuffers();
+  const std::vector<std::unique_ptr<DPBuffer>>& buffers =
+      step->GetRegularBuffers();
+  BOOST_REQUIRE_EQUAL(buffers.size(), kNTimeslots);
+  BOOST_REQUIRE_EQUAL(full_buffers.size(), kNTimeslots);
+  for (std::size_t t = 0; t < kNTimeslots; ++t) {
+    const DPBuffer& full = *full_buffers[t];
+    const DPBuffer& selected = *buffers[t];
+    auto keep = xt::keep(kChannels);
+    BOOST_TEST(selected.GetData() ==
+               xt::view(full.GetData(), xt::all(), keep, xt::all()));
+    BOOST_TEST(
+        selected.GetData("MODEL_DATA") ==
+        xt::view(full.GetData("MODEL_DATA"), xt::all(), keep, xt::all()));
+    BOOST_TEST(selected.GetFlags() ==
+               xt::view(full.GetFlags(), xt::all(), keep, xt::all()));
+    BOOST_TEST(selected.GetWeights() ==
+               xt::view(full.GetWeights(), xt::all(), keep, xt::all()));
+  }
+}
+
+BOOST_FIXTURE_TEST_CASE(channel_step_zero, FixtureDirectory) {
+  const casacore::MeasurementSet ms(kInputMs,
+                                    casacore::TableLock::AutoNoReadLocking);
+  ParameterSet parset;
+  parset.add("msin", kInputMs);
+  parset.add("msin.chanstep", "0");
+  BOOST_CHECK_THROW(MsReader reader(ms, parset, "msin."), std::runtime_error);
+}
+
+BOOST_FIXTURE_TEST_CASE(channel_step_large, FixtureCopyAndAddWeightSpectrum) {
+  // A step beyond the range reads only the first channel of the range.
+  const std::shared_ptr<dp3::steps::MockStep> step =
+      ReadChannels(3, 0, std::numeric_limits<unsigned int>::max());
+  const dp3::base::DPInfo& info = step->getInfoIn();
+  BOOST_TEST(info.nchan() == 1u);
+  BOOST_TEST(info.startchan() == 3u);
+  BOOST_TEST(info.ChannelStep() == 1u);
+  BOOST_REQUIRE(!step->GetRegularBuffers().empty());
+  BOOST_TEST(step->GetRegularBuffers().front()->GetData().shape(1) == 1u);
+}
+
+BOOST_FIXTURE_TEST_CASE(multiple_ms_channel_step, FixtureDirectory) {
+  ParameterSet parset;
+  parset.add("msin", "[" + kInputMs + "," + kInputMs + "]");
+  parset.add("msin.chanstep", "2");
+  BOOST_CHECK_THROW(MultiMsReader reader({kInputMs, kInputMs}, parset, "msin."),
+                    std::runtime_error);
 }
 
 BOOST_TEST_DECORATOR(*boost::unit_test::tolerance(0.0001) *

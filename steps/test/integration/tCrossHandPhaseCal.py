@@ -321,6 +321,42 @@ def test_model_tracks_selected_rows(run_in_tmp_path, selection):
         np.testing.assert_array_equal(phase["pol"], expected_pols)
 
 
+def test_model_tracks_channel_step(run_in_tmp_path):
+    """The model column is read at the channels that msin.chanstep selects."""
+    untar(f"{tcf.RESOURCEDIR}/{MSIN}.tgz")
+    expected_phase = 0.3
+    with table(MSIN, readonly=False, ack=False) as ms:
+        model = write_cross_hand_data(ms, expected_phase)
+        # A cross-hand model phase that differs per channel, so that the
+        # solution is wrong when other model channels are used.
+        channel_phase = np.exp(1j * 0.4 * np.arange(model.shape[1]))
+        model[:, :, 1] *= channel_phase
+        model[:, :, 2] *= channel_phase.conj()
+        data = model.copy()
+        data[:, :, 1] *= np.exp(1j * expected_phase)
+        data[:, :, 2] *= np.exp(-1j * expected_phase)
+        ms.putcol("DATA", data)
+        write_model(ms, model)
+
+    run_dp3(
+        [
+            f"msin={MSIN}",
+            "msin.startchan=1",
+            "msin.chanstep=2",
+            "msout=",
+            "steps=[cross_hand_phase_cal]",
+            "cross_hand_phase_cal.h5parm=solutions.h5",
+        ]
+    )
+
+    with h5py.File("solutions.h5") as h5:
+        phase = h5["sol000/phase000"]
+        np.testing.assert_array_equal(phase["weight"], 1)
+        np.testing.assert_allclose(
+            phase["val"][..., 0], expected_phase, atol=1e-6
+        )
+
+
 def test_model_tracks_combined_subbands(run_in_tmp_path):
     untar(f"{tcf.RESOURCEDIR}/{MSIN}.tgz")
     expected_phases = [0.2, -0.5]

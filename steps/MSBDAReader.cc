@@ -90,6 +90,11 @@ MSBDAReader::MSBDAReader(const casacore::MeasurementSet& ms,
         "BDA in combination with channel filtering is not implemented. Remove "
         "'startchan' from input parset");
   }
+  if (parset.getUint(prefix + "chanstep", 1) != 1) {
+    throw std::invalid_argument(
+        "BDA in combination with channel filtering is not implemented. Remove "
+        "'chanstep' from input parset");
+  }
   const unsigned int ntimes = parset.getInt(prefix + "ntimes", 0);
   if (ntimes > 0) {
     throw std::invalid_argument(
