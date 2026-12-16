@@ -7,6 +7,8 @@
 
 #include "ClusterDesc.h"
 
+#include <sstream>
+
 #include <casacore/casa/OS/Path.h>
 
 #include "ParameterSet.h"
@@ -20,7 +22,7 @@ ClusterDesc::ClusterDesc(const std::string& parsetName) { init(parsetName); }
 
 void ClusterDesc::init(const std::string& parsetName) {
   // Get absolute file name (it expands possible ~ and $ in the file name).
-  String fullName = Path(parsetName).absoluteName();
+  std::string fullName = Path(parsetName).absoluteName();
   ParameterSet parset(fullName);
   itsName = parset.getString("ClusterName");
   if (parset.isDefined("Node0.NodeName")) {
@@ -40,7 +42,7 @@ void ClusterDesc::getHetCluster(const ParameterSet& parset) {
   // Iterate sequentially until no node with that number is found.
   int i = 0;
   while (true) {
-    ostringstream prefix;
+    std::ostringstream prefix;
     prefix << "Node" << i << '.';
     if (!parset.isDefined(prefix.str() + "NodeName")) {
       break;
@@ -143,10 +145,10 @@ void ClusterDesc::getSubClusters(const vector<std::string>& parsetNames,
 }
 
 void ClusterDesc::write(ostream& os) const {
-  os << "ClusterName = " << itsName << endl;
-  os << "NNodes = " << itsNodes.size() << endl;
+  os << "ClusterName = " << itsName << '\n';
+  os << "NNodes = " << itsNodes.size() << '\n';
   for (unsigned i = 0; i < itsNodes.size(); ++i) {
-    ostringstream prefix;
+    std::ostringstream prefix;
     prefix << "Node" << i << '.';
     itsNodes[i].write(os, prefix.str());
   }
@@ -154,7 +156,8 @@ void ClusterDesc::write(ostream& os) const {
 
 void ClusterDesc::addNode(const NodeDesc& node, bool canExist) {
   // Check if node name does not exist yet.
-  map<std::string, int>::const_iterator loc = itsNodeMap.find(node.getName());
+  std::map<std::string, int>::const_iterator loc =
+      itsNodeMap.find(node.getName());
   if (loc != itsNodeMap.end()) {
     if (!canExist) {
       throw std::runtime_error("Node name " + node.getName() +
@@ -172,13 +175,13 @@ void ClusterDesc::add2Map(int nodeIndex) {
   const NodeDesc& node = itsNodes[nodeIndex];
   for (vector<std::string>::const_iterator iter = node.getFileSys().begin();
        iter != node.getFileSys().end(); ++iter) {
-    vector<int>& vec = itsFS2Nodes[*iter];
+    std::vector<int>& vec = itsFS2Nodes[*iter];
     vec.push_back(nodeIndex);
   }
 }
 
 const NodeDesc& ClusterDesc::getNode(const std::string& nodeName) const {
-  map<std::string, int>::const_iterator loc = itsNodeMap.find(nodeName);
+  std::map<std::string, int>::const_iterator loc = itsNodeMap.find(nodeName);
   if (loc == itsNodeMap.end()) {
     throw std::runtime_error("Node name " + nodeName +
                              " not found in clusterdesc " + itsName);

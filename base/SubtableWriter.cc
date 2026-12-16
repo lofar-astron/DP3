@@ -127,7 +127,7 @@ void SubtableWriter::WriteFeedEntries(const std::vector<AntennaInfo> &antennas,
                                 feed_table.columnName(MSFeedEnums::BEAM_ID));
   ArrayColumn<double> beam_offset_col(
       feed_table, feed_table.columnName(MSFeedEnums::BEAM_OFFSET));
-  ArrayColumn<casacore::String> polarization_type_col(
+  ArrayColumn<std::string> polarization_type_col(
       feed_table, feed_table.columnName(MSFeedEnums::POLARIZATION_TYPE));
   ArrayColumn<std::complex<float>> pol_response_col(
       feed_table, feed_table.columnName(MSFeedEnums::POL_RESPONSE));
@@ -155,7 +155,7 @@ void SubtableWriter::WriteFeedEntries(const std::vector<AntennaInfo> &antennas,
     beam_offset_col.put(row_index, beam_offset);
 
     // Define the polarization names
-    casacore::Vector<casacore::String> polType(2);
+    casacore::Vector<std::string> polType(2);
     polType[0] = 'X';
     polType[1] = 'Y';
     polarization_type_col.put(row_index, polType);
@@ -193,7 +193,7 @@ void SubtableWriter::WriteBandInfo(const std::string &name,
 
   ScalarColumn<int> num_chan_col = ScalarColumn<int>(
       spw_table, spw_table.columnName(MSSpectralWindowEnums::NUM_CHAN));
-  ScalarColumn<casacore::String> name_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> name_col = ScalarColumn<std::string>(
       spw_table, spw_table.columnName(MSSpectralWindowEnums::NAME));
   ScalarColumn<double> ref_freq_col = ScalarColumn<double>(
       spw_table, spw_table.columnName(MSSpectralWindowEnums::REF_FREQUENCY));
@@ -247,13 +247,13 @@ void SubtableWriter::WriteAntennas(const std::vector<AntennaInfo> &antennas,
                                    const std::array<double, 9> &coordinate_axes,
                                    double time) {
   MSAntenna antenna_table = ms_.antenna();
-  ScalarColumn<casacore::String> name_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> name_col = ScalarColumn<std::string>(
       antenna_table, antenna_table.columnName(MSAntennaEnums::NAME));
-  ScalarColumn<casacore::String> station_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> station_col = ScalarColumn<std::string>(
       antenna_table, antenna_table.columnName(MSAntennaEnums::STATION));
-  ScalarColumn<casacore::String> type_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> type_col = ScalarColumn<std::string>(
       antenna_table, antenna_table.columnName(MSAntennaEnums::TYPE));
-  ScalarColumn<casacore::String> mount_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> mount_col = ScalarColumn<std::string>(
       antenna_table, antenna_table.columnName(MSAntennaEnums::MOUNT));
   ArrayColumn<double> position_col = ArrayColumn<double>(
       antenna_table, antenna_table.columnName(MSAntennaEnums::POSITION));
@@ -385,11 +385,11 @@ void SubtableWriter::WriteSource(const SourceInfo &source) {
       source_table, MSSource::columnName(MSSourceEnums::SPECTRAL_WINDOW_ID));
   ScalarColumn<int> num_lines_col = ScalarColumn<int>(
       source_table, MSSource::columnName(MSSourceEnums::NUM_LINES));
-  ScalarColumn<casacore::String> name_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> name_col = ScalarColumn<std::string>(
       source_table, MSSource::columnName(MSSourceEnums::NAME));
   ScalarColumn<int> calibration_group_col = ScalarColumn<int>(
       source_table, MSSource::columnName(MSSourceEnums::CALIBRATION_GROUP));
-  ScalarColumn<casacore::String> code_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> code_col = ScalarColumn<std::string>(
       source_table, MSSource::columnName(MSSourceEnums::CODE));
   ArrayColumn<double> direction_col = ArrayColumn<double>(
       source_table, MSSource::columnName(MSSourceEnums::DIRECTION));
@@ -422,9 +422,9 @@ void SubtableWriter::WriteSource(const SourceInfo &source) {
 
 void SubtableWriter::WriteField(const FieldInfo &field) {
   MSField field_table = ms_.field();
-  ScalarColumn<casacore::String> name_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> name_col = ScalarColumn<std::string>(
       field_table, field_table.columnName(MSFieldEnums::NAME));
-  ScalarColumn<casacore::String> code_col = ScalarColumn<casacore::String>(
+  ScalarColumn<std::string> code_col = ScalarColumn<std::string>(
       field_table, field_table.columnName(MSFieldEnums::CODE));
   ScalarColumn<double> time_col = ScalarColumn<double>(
       field_table, field_table.columnName(MSFieldEnums::TIME));
@@ -469,15 +469,15 @@ void SubtableWriter::WriteField(const FieldInfo &field) {
 void SubtableWriter::WriteObservation(const ObservationInfo &observation) {
   MSObservation obs_table = ms_.observation();
 
-  ScalarColumn<casacore::String> telescope_name_col(
+  ScalarColumn<std::string> telescope_name_col(
       obs_table, obs_table.columnName(MSObservationEnums::TELESCOPE_NAME));
   ArrayColumn<double> time_range_col(
       obs_table, obs_table.columnName(MSObservationEnums::TIME_RANGE));
-  ScalarColumn<casacore::String> observer_col(
+  ScalarColumn<std::string> observer_col(
       obs_table, obs_table.columnName(MSObservationEnums::OBSERVER));
-  ScalarColumn<casacore::String> schedule_type_col(
+  ScalarColumn<std::string> schedule_type_col(
       obs_table, obs_table.columnName(MSObservationEnums::SCHEDULE_TYPE));
-  ScalarColumn<casacore::String> project_col(
+  ScalarColumn<std::string> project_col(
       obs_table, obs_table.columnName(MSObservationEnums::PROJECT));
   ScalarColumn<double> release_date_col(
       obs_table, obs_table.columnName(MSObservationEnums::RELEASE_DATE));
@@ -501,15 +501,14 @@ void SubtableWriter::WriteObservation(const ObservationInfo &observation) {
 
   // Following are specialized for AARTFAAC,...
   if (observation.telescope_name == "AARTFAAC") {
-    obs_table.addColumn((ScalarColumnDesc<casacore::String>(
+    obs_table.addColumn((ScalarColumnDesc<std::string>(
         observation.telescope_name + "_ANTENNA_TYPE")));
     obs_table.addColumn(
         (ScalarColumnDesc<int>(observation.telescope_name + "_RCU_MODE")));
     obs_table.addColumn((ScalarColumnDesc<int>(observation.telescope_name +
                                                "_FLAG_WINDOW_SIZE")));
-    ScalarColumn<casacore::String> antenna_type_col =
-        ScalarColumn<casacore::String>(
-            obs_table, observation.telescope_name + "_ANTENNA_TYPE");
+    ScalarColumn<std::string> antenna_type_col = ScalarColumn<std::string>(
+        obs_table, observation.telescope_name + "_ANTENNA_TYPE");
     ScalarColumn<int> rcu_mode_col =
         ScalarColumn<int>(obs_table, observation.telescope_name + "_RCU_MODE");
     ScalarColumn<int> flag_window_size_col = ScalarColumn<int>(
@@ -529,25 +528,25 @@ void SubtableWriter::WriteHistoryItem(const std::string &commandLine,
       history_table, MSHistory::columnName(MSHistoryEnums::TIME));
   casacore::ScalarColumn<int> obs_id_col(
       history_table, MSHistory::columnName(MSHistoryEnums::OBSERVATION_ID));
-  casacore::ScalarColumn<casacore::String> message_col(
+  casacore::ScalarColumn<std::string> message_col(
       history_table, MSHistory::columnName(MSHistoryEnums::MESSAGE));
-  casacore::ScalarColumn<casacore::String> application_col(
+  casacore::ScalarColumn<std::string> application_col(
       history_table, MSHistory::columnName(MSHistoryEnums::APPLICATION));
-  casacore::ScalarColumn<casacore::String> priority_col(
+  casacore::ScalarColumn<std::string> priority_col(
       history_table, MSHistory::columnName(MSHistoryEnums::PRIORITY));
-  casacore::ScalarColumn<casacore::String> origin_col(
+  casacore::ScalarColumn<std::string> origin_col(
       history_table, MSHistory::columnName(MSHistoryEnums::ORIGIN));
-  casacore::ArrayColumn<casacore::String> parms_col(
+  casacore::ArrayColumn<std::string> parms_col(
       history_table, MSHistory::columnName(MSHistoryEnums::APP_PARAMS));
-  casacore::ArrayColumn<casacore::String> cli_col(
+  casacore::ArrayColumn<std::string> cli_col(
       history_table, MSHistory::columnName(MSHistoryEnums::CLI_COMMAND));
 
-  casacore::Vector<casacore::String> app_params(params.size());
+  casacore::Vector<std::string> app_params(params.size());
   for (size_t i = 0; i != params.size(); ++i) {
     app_params[i] = params[i];
   }
 
-  casacore::Vector<casacore::String> cliVec(1);
+  casacore::Vector<std::string> cliVec(1);
   cliVec[0] = commandLine;
 
   size_t rowIndex = history_table.nrow();

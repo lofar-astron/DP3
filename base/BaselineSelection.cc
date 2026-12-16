@@ -47,8 +47,7 @@ LogAntennaParseErrors::LogAntennaParseErrors()
    public:
     ErrorHandler() = default;
     ~ErrorHandler() override = default;
-    void reportError(const char* token,
-                     const casacore::String message) override {
+    void reportError(const char* token, const std::string message) override {
       Logger::Warn << message << token << '\n';
     }
   };
@@ -162,9 +161,8 @@ void BaselineSelection::handleBL(Matrix<bool>& selectBL,
   }
   if (!mssel) {
     // Specified as a vector of antenna name patterns.
-    selectBL =
-        selectBL && handleBLVector(pvBL, casacore::Vector<casacore::String>(
-                                             info.antennaNames()));
+    selectBL = selectBL && handleBLVector(pvBL, casacore::Vector<std::string>(
+                                                    info.antennaNames()));
   } else {
     // Specified in casacore's MSSelection format.
     selectBL = selectBL && HandleMsSelection(info);
@@ -172,12 +170,12 @@ void BaselineSelection::handleBL(Matrix<bool>& selectBL,
 }
 
 Matrix<bool> BaselineSelection::HandleMsSelection(const DPInfo& info) const {
-  const casacore::String& antenna1_string = MS::columnName(MS::ANTENNA1);
-  const casacore::String& antenna2_string = MS::columnName(MS::ANTENNA2);
+  const std::string& antenna1_string = MS::columnName(MS::ANTENNA1);
+  const std::string& antenna2_string = MS::columnName(MS::ANTENNA2);
 
   // Create a temporary MSAntenna table in memory for parsing purposes.
-  SetupNewTable antenna_setup(casacore::String(),
-                              MSAntenna::requiredTableDesc(), Table::New);
+  SetupNewTable antenna_setup(std::string(), MSAntenna::requiredTableDesc(),
+                              Table::New);
   Table antenna_table(antenna_setup, Table::Memory, info.antennaNames().size());
   MSAntenna ms_antenna(antenna_table);
   casacore::MSAntennaColumns ms_antenna_columns(ms_antenna);
@@ -190,7 +188,7 @@ Matrix<bool> BaselineSelection::HandleMsSelection(const DPInfo& info) const {
   casacore::TableDesc table_description;
   table_description.addColumn(casacore::ScalarColumnDesc<int>(antenna1_string));
   table_description.addColumn(casacore::ScalarColumnDesc<int>(antenna2_string));
-  SetupNewTable setup(casacore::String(), table_description, Table::New);
+  SetupNewTable setup(std::string(), table_description, Table::New);
   Table table(setup, Table::Memory, info.nbaselines());
   casacore::ScalarColumn<int> column1(table, antenna1_string);
   casacore::ScalarColumn<int> column2(table, antenna2_string);
@@ -244,7 +242,7 @@ Matrix<bool> BaselineSelection::HandleMsSelection(const DPInfo& info) const {
 
 Matrix<bool> BaselineSelection::handleBLVector(
     const common::ParameterValue& pvBL,
-    const casacore::Vector<casacore::String>& antNames) const {
+    const casacore::Vector<std::string>& antNames) const {
   Matrix<bool> sel(antNames.size(), antNames.size());
   sel = false;
   std::vector<common::ParameterValue> pairs = pvBL.getVector();

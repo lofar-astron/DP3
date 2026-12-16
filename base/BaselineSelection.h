@@ -88,7 +88,7 @@ class BaselineSelection {
   /// Handle a vector of baseline specifications.
   casacore::Matrix<bool> handleBLVector(
       const common::ParameterValue& pvBL,
-      const casacore::Vector<casacore::String>&) const;
+      const casacore::Vector<std::string>&) const;
 
   /// Handle the correlation type selection.
   void handleCorrType(casacore::Matrix<bool>& selectBL) const;

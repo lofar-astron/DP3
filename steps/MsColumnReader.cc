@@ -81,7 +81,7 @@ void MsColumnReader::updateInfo(const DPInfo& _info) {
     // Verify that the column being read has the same shape as the buffer which
     // will be given to this step's process function
     casacore::TableIterator table_iterator_single_time(
-        table_, casacore::Block<casacore::String>(1, "TIME"),
+        table_, casacore::Block<std::string>(1, "TIME"),
         casacore::TableIterator::Ascending, casacore::TableIterator::NoSort);
     size_t n_baselines_column = table_iterator_single_time.table().nrow();
 

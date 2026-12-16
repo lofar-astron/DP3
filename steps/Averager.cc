@@ -321,7 +321,7 @@ double Averager::getFreqHz(const std::string& freqstr) {
   boost::algorithm::trim_right(v);
   const casacore::Regex regex("[a-zA-Z]+$");
   std::string::size_type pos = casacore::RegexIndex(v, regex);
-  if (pos != casacore::String::npos) {
+  if (pos != std::string::npos) {
     unit = v.substr(pos);
     v = v.substr(0, pos);
   }

@@ -217,7 +217,7 @@ class PreFlagger : public Step {
     void getValue(const std::string& str, double& value, std::string& unit);
 
     /// Get the frequency in Hz using the value and unit.
-    double getFreqHz(double value, const casacore::String& unit);
+    double getFreqHz(double value, const std::string& unit);
 
     /// Convert a PSet expression to Reversed Polish Notation in itsRpn.
     /// It returns the names of all PSets.

@@ -63,7 +63,7 @@ std::unique_ptr<InputStep> InputStep::CreateReader(
       std::vector<std::string> names;
       names.reserve(80);
       casacore::Path path(inNames[0]);
-      casacore::String dirName(path.dirName());
+      std::string dirName(path.dirName());
       casacore::Directory dir(dirName);
       // Use the basename as the file name pattern.
       casacore::DirectoryIterator dirIter(

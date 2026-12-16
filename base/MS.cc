@@ -46,8 +46,8 @@ std::string ReadAntennaSet(const casacore::MeasurementSet& ms) {
   std::string antenna_set;
   if (observation_table.nrow() > 0 &&
       observation_table.tableDesc().isColumn(kLofarAntennaSet)) {
-    antenna_set = casacore::ScalarColumn<casacore::String>(observation_table,
-                                                           kLofarAntennaSet)(0);
+    antenna_set = casacore::ScalarColumn<std::string>(observation_table,
+                                                      kLofarAntennaSet)(0);
   }
   return antenna_set;
 }

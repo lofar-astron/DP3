@@ -146,15 +146,15 @@ class Filter final : public Step {
   /// It fills nrId with the original number of rows in the subtable
   /// and returns the vector of removed row numbers.
   casacore::Vector<common::rownr_t> renumberSubTable(
-      const casacore::Table& ms, const casacore::String& name,
-      const casacore::String& colName,
+      const casacore::Table& ms, const std::string& name,
+      const std::string& colName,
       const casacore::Vector<common::rownr_t>& removedAnt,
       const casacore::Vector<int>& antMap, common::rownr_t& nrId) const;
 
   std::string itsName;
-  casacore::String itsStartChanStr;  ///< startchan expression
-  casacore::String itsNrChanStr;     ///< nchan expression
-  bool itsRemoveAnt;                 ///< Remove from ANTENNA table?
+  std::string itsStartChanStr;  ///< startchan expression
+  std::string itsNrChanStr;     ///< nchan expression
+  bool itsRemoveAnt;            ///< Remove from ANTENNA table?
   base::BaselineSelection itsBaselines;
   unsigned int itsStartChan;
   std::vector<unsigned int> itsSelBL;  ///< Index of baselines to select

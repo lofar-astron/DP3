@@ -65,7 +65,7 @@ bool SameReceptorAngle(double a, double b) {
 
 std::vector<double> ReadReceptorAngles(
     const casacore::Table& ms, int band,
-    const casacore::ScalarColumn<casacore::String>& names) {
+    const casacore::ScalarColumn<std::string>& names) {
   const casacore::Table descriptions =
       ms.keywordSet().asTable("DATA_DESCRIPTION");
   const casacore::ScalarColumn<int> spectral_windows(descriptions,
@@ -243,8 +243,8 @@ std::vector<ParallacticAngleCorrection::Antenna>
 ParallacticAngleCorrection::ReadAntennas(const casacore::Table& ms, int band,
                                          const base::DPInfo& info) const {
   const casacore::Table antenna_table = ms.keywordSet().asTable("ANTENNA");
-  const casacore::ScalarColumn<casacore::String> names(antenna_table, "NAME");
-  const casacore::ScalarColumn<casacore::String> mounts(antenna_table, "MOUNT");
+  const casacore::ScalarColumn<std::string> names(antenna_table, "NAME");
+  const casacore::ScalarColumn<std::string> mounts(antenna_table, "MOUNT");
   std::unordered_map<std::string, casacore::rownr_t> antenna_rows;
   for (casacore::rownr_t row = 0; row < antenna_table.nrow(); ++row) {
     antenna_rows.emplace(names(row), row);

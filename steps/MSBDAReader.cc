@@ -219,8 +219,7 @@ void MSBDAReader::updateInfo(const DPInfo&) {
   }
 
   Table anttab(ms_.keywordSet().asTable(base::DP3MS::kAntennaTable));
-  ScalarColumn<casacore::String> name_col(anttab,
-                                          MS_Ant::columnName(MS_Ant::NAME));
+  ScalarColumn<std::string> name_col(anttab, MS_Ant::columnName(MS_Ant::NAME));
   ScalarColumn<double> diam_col(anttab,
                                 MS_Ant::columnName(MS_Ant::DISH_DIAMETER));
   ScalarMeasColumn<MPosition> ant_col(anttab,
@@ -256,7 +255,7 @@ void MSBDAReader::updateInfo(const DPInfo&) {
   GetWritableInfoOut().setTimes(first_time_col(0), last_time_col(0), interval);
 
   // Set antenna/baseline info.
-  casacore::Vector<casacore::String> names = name_col.getColumn();
+  casacore::Vector<std::string> names = name_col.getColumn();
   GetWritableInfoOut().setAntennas(
       std::vector<std::string>(names.begin(), names.end()),
       diam_col.getColumn().tovector(), antPos, ant1_col.getColumn().tovector(),
@@ -277,7 +276,7 @@ void MSBDAReader::updateInfo(const DPInfo&) {
   const MDirection phase_center = *(col_phase_dir(0).data());
   const MDirection delay_center = *(col_delay_dir(0).data());
 
-  ScalarColumn<casacore::String> col_field_name(
+  ScalarColumn<std::string> col_field_name(
       field, MS_Field::columnName(MS_Field::NAME));
   GetWritableInfoOut().SetFieldName(col_field_name(0));
 
@@ -294,7 +293,7 @@ void MSBDAReader::updateInfo(const DPInfo&) {
   // subtable.
   MS_Obs observation = ms_.observation();
 
-  const ScalarColumn<casacore::String> col_telescope_name(
+  const ScalarColumn<std::string> col_telescope_name(
       observation, MS_Obs::columnName(MS_Obs::TELESCOPE_NAME));
   MPosition array_pos;
   if (observation.nrow() == 0 ||
@@ -305,7 +304,7 @@ void MSBDAReader::updateInfo(const DPInfo&) {
 
   GetWritableInfoOut().SetTelescopeName(col_telescope_name(0));
 
-  const ScalarColumn<casacore::String> col_observer(
+  const ScalarColumn<std::string> col_observer(
       observation, MS_Obs::columnName(MS_Obs::OBSERVER));
   GetWritableInfoOut().SetObserver(col_observer(0));
 

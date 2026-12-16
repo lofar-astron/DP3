@@ -1090,7 +1090,7 @@ xt::xtensor<int, 1> PreFlagger::PSet::handleFreqRanges(
     }
     std::string str1 = str->substr(0, pos);
     std::string str2 = str->substr(pos + 2);
-    casacore::String u1, u2;
+    std::string u1, u2;
     double v1, v2;
     getValue(str1, v1, u1);
     // Default unit for 2nd value is that of 1st value.
@@ -1137,7 +1137,7 @@ void PreFlagger::PSet::getValue(const std::string& str, double& value,
   value = common::strToDouble(v);
 }
 
-double PreFlagger::PSet::getFreqHz(double value, const casacore::String& unit) {
+double PreFlagger::PSet::getFreqHz(double value, const std::string& unit) {
   Quantity q(value, unit);
   return q.getValue("Hz");
 }

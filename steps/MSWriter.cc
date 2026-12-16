@@ -317,7 +317,7 @@ void MSWriter::CreateMs(const std::string& out_name, unsigned int tile_size,
     fixed_columns.emplace_back("ANTENNA1");
     fixed_columns.emplace_back("ANTENNA2");
   }
-  Block<casacore::String> fixed_columns_block(fixed_columns.size());
+  Block<std::string> fixed_columns_block(fixed_columns.size());
   for (size_t i = 0; i != fixed_columns.size(); ++i)
     fixed_columns_block[i] = fixed_columns[i];
   Table temptable = original_table.project(fixed_columns_block);
@@ -350,10 +350,9 @@ void MSWriter::CreateMs(const std::string& out_name, unsigned int tile_size,
      (CASACORE_MINOR_VERSION == 0 || \
       (CASACORE_MINOR_VERSION == 1 && CASACORE_PATCH_VERSION < 2)))
   newdesc.adjustHypercolumns(
-      casacore::SimpleOrderedMap<casacore::String, casacore::String>(
-          casacore::String()));
+      casacore::SimpleOrderedMap<std::string, std::string>(std::string()));
 #else
-  newdesc.adjustHypercolumns(std::map<casacore::String, casacore::String>());
+  newdesc.adjustHypercolumns(std::map<std::string, std::string>());
 #endif
   // Set data manager info.
   Record dminfo = temptable.dataManagerInfo();
@@ -370,7 +369,7 @@ void MSWriter::CreateMs(const std::string& out_name, unsigned int tile_size,
   if (!antenna_compression_) {
     // Remove ANTENNA1 and ANTENNA2 from the dminfo.
     // Don't remove them if already stored with StandardStMan.
-    casacore::Vector<casacore::String> remove_cols(2);
+    casacore::Vector<std::string> remove_cols(2);
     remove_cols[0] = "ANTENNA1";
     remove_cols[1] = "ANTENNA2";
     DataManInfo::removeDminfoColumns(dminfo, remove_cols, "StandardStMan");
@@ -389,9 +388,9 @@ void MSWriter::CreateMs(const std::string& out_name, unsigned int tile_size,
         cdesc.setShape(IPosition(1, 3), true);
       }
     }
-    DataManInfo::setTiledStMan(
-        dminfo, casacore::Vector<casacore::String>(1, "UVW"),
-        "TiledColumnStMan", "TiledUVW", IPosition(2, 3, tsmnrow));
+    DataManInfo::setTiledStMan(dminfo, casacore::Vector<std::string>(1, "UVW"),
+                               "TiledColumnStMan", "TiledUVW",
+                               IPosition(2, 3, tsmnrow));
   }
   // Test if SSMVar already exists.
   bool has_ssm_var = false;
@@ -557,7 +556,7 @@ void MSWriter::CopySubTables(casacore::Table& original_table) {
     // Lock the subtable / keep the lock if already locked.
     casacore::TableLocker locker(subtable_in, casacore::FileLocker::Read);
 
-    const casacore::String subtable_path_out =
+    const std::string subtable_path_out =
         ms_.tableName() + "/" + subtable_name.c_str();
     subtable_in.deepCopy(subtable_path_out, Table::New, kValueCopy);
 
@@ -666,19 +665,19 @@ void MSWriter::WriteHistory(Table& ms, const common::ParameterSet& parset) {
   histtab.reopenRW();
   ScalarColumn<double> time(histtab, "TIME");
   ScalarColumn<int> obs_id(histtab, "OBSERVATION_ID");
-  ScalarColumn<casacore::String> message(histtab, "MESSAGE");
-  ScalarColumn<casacore::String> application(histtab, "APPLICATION");
-  ScalarColumn<casacore::String> priority(histtab, "PRIORITY");
-  ScalarColumn<casacore::String> origin(histtab, "ORIGIN");
-  ArrayColumn<casacore::String> parms(histtab, "APP_PARAMS");
-  ArrayColumn<casacore::String> cli(histtab, "CLI_COMMAND");
-  // Put all parset entries in a Vector<casacore::String>.
+  ScalarColumn<std::string> message(histtab, "MESSAGE");
+  ScalarColumn<std::string> application(histtab, "APPLICATION");
+  ScalarColumn<std::string> priority(histtab, "PRIORITY");
+  ScalarColumn<std::string> origin(histtab, "ORIGIN");
+  ArrayColumn<std::string> parms(histtab, "APP_PARAMS");
+  ArrayColumn<std::string> cli(histtab, "CLI_COMMAND");
+  // Put all parset entries in a Vector<std::string>.
   // Some WSRT MSs have a FixedShape APP_PARAMS and CLI_COMMAND column.
   // For them, put all params in a single vector element (with newlines).
   bool fixed_shaped =
       (parms.columnDesc().options() & ColumnDesc::FixedShape) != 0;
-  casacore::Vector<casacore::String> appvec;
-  casacore::Vector<casacore::String> clivec;
+  casacore::Vector<std::string> appvec;
+  casacore::Vector<std::string> clivec;
   if (fixed_shaped) {
     appvec.resize(1);
     clivec.resize(1);
@@ -687,7 +686,7 @@ void MSWriter::WriteHistory(Table& ms, const common::ParameterSet& parset) {
     appvec[0] = ostr.str();
   } else {
     appvec.resize(parset.size());
-    Array<casacore::String>::contiter viter = appvec.cbegin();
+    Array<std::string>::contiter viter = appvec.cbegin();
     for (common::ParameterSet::const_iterator iter = parset.begin();
          iter != parset.end(); ++iter, ++viter) {
       *viter = iter->first + '=' + iter->second.get();

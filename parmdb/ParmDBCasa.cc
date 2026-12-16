@@ -103,7 +103,7 @@ void ParmDBCasa::createTables(const std::string& tableName) {
 
   TableDesc tdnam("ME parameter names", TableDesc::Scratch);
   tdnam.comment() = std::string("Table containing ME parameters names");
-  tdnam.addColumn(ScalarColumnDesc<casacore::String>("NAME"));
+  tdnam.addColumn(ScalarColumnDesc<std::string>("NAME"));
   tdnam.addColumn(ScalarColumnDesc<int>("FUNKLETTYPE"));
   tdnam.addColumn(ScalarColumnDesc<double>("PERTURBATION"));
   tdnam.addColumn(ScalarColumnDesc<bool>("PERT_REL"));
@@ -113,7 +113,7 @@ void ParmDBCasa::createTables(const std::string& tableName) {
 
   TableDesc tddef("ME default parameter values", TableDesc::Scratch);
   tddef.comment() = std::string("Table containing ME default parameter values");
-  tddef.addColumn(ScalarColumnDesc<casacore::String>("NAME"));
+  tddef.addColumn(ScalarColumnDesc<std::string>("NAME"));
   tddef.addColumn(ScalarColumnDesc<int>("FUNKLETTYPE"));
   tddef.addColumn(ScalarColumnDesc<double>("PERTURBATION"));
   tddef.addColumn(ScalarColumnDesc<bool>("PERT_REL"));
@@ -177,7 +177,7 @@ Table ParmDBCasa::getNameSel(const std::string& parmNamePattern) const {
 int ParmDBCasa::getNameId(const std::string& parmName) {
   Table table = itsTables[1];
   TableLocker locker(table, FileLocker::Read);
-  table = table(table.col("NAME") == casacore::String(parmName));
+  table = table(table.col("NAME") == parmName);
   if (table.nrow() == 0) {
     return -1;
   }
@@ -205,7 +205,7 @@ casacore::Vector<common::rownr_t> ParmDBCasa::getNameIds(
   Table table = itsTables[1];
   TableLocker locker(table, FileLocker::Read);
   if (!parmNames.empty()) {
-    casacore::Vector<casacore::String> nams(parmNames.size());
+    casacore::Vector<std::string> nams(parmNames.size());
     for (unsigned int i = 0; i < parmNames.size(); ++i) {
       nams(i) = parmNames[i];
     }
@@ -256,7 +256,7 @@ void ParmDBCasa::fillDefMap(ParmMap& defMap) {
 
 std::pair<std::string, ParmValueSet> ParmDBCasa::extractDefValue(
     const Table& tab, int row) {
-  ScalarColumn<casacore::String> nameCol(tab, "NAME");
+  ScalarColumn<std::string> nameCol(tab, "NAME");
   ScalarColumn<int> typeCol(tab, "FUNKLETTYPE");
   ArrayColumn<bool> maskCol(tab, "SOLVABLE");
   ArrayColumn<double> valCol(tab, "VALUES");
@@ -296,7 +296,7 @@ void ParmDBCasa::getValues(std::vector<ParmValueSet>& psets,
   }
   casacore::Vector<common::rownr_t> origRownrs = table.rowNumbers();
   // Create the table accessor objects.
-  ScalarColumn<casacore::String> nameCol(nmtab, "NAME");
+  ScalarColumn<std::string> nameCol(nmtab, "NAME");
   ScalarColumn<int> typeCol(nmtab, "FUNKLETTYPE");
   ScalarColumn<double> pertCol(nmtab, "PERTURBATION");
   ScalarColumn<bool> prelCol(nmtab, "PERT_REL");
@@ -374,7 +374,7 @@ void ParmDBCasa::getDefValues(ParmMap& result,
   Table& table = itsTables[2];
   Regex regex(Regex::fromPattern(parmNamePattern));
   Table sel = table(table.col("NAME") == regex);
-  ScalarColumn<casacore::String> nameCol(sel, "NAME");
+  ScalarColumn<std::string> nameCol(sel, "NAME");
   for (unsigned int row = 0; row < sel.nrow(); ++row) {
     std::pair<std::string, ParmValueSet> pset(extractDefValue(sel, row));
     result.define(pset.first, pset.second);
@@ -530,7 +530,7 @@ int ParmDBCasa::putName(const std::string& name, const ParmValueSet& pset) {
   Table& table = itsTables[1];
   table.reopenRW();
   TableLocker locker(table, FileLocker::Write);
-  ScalarColumn<casacore::String> nameCol(table, "NAME");
+  ScalarColumn<std::string> nameCol(table, "NAME");
   ScalarColumn<int> typeCol(table, "FUNKLETTYPE");
   ScalarColumn<double> pertCol(table, "PERTURBATION");
   ScalarColumn<bool> prelCol(table, "PERT_REL");
@@ -562,7 +562,7 @@ void ParmDBCasa::putDefValue(const std::string& name, const ParmValueSet& pset,
   if (!check) {
     putNewDefValue(name, pset);
   } else {
-    Table sel = table(table.col("NAME") == casacore::String(name));
+    Table sel = table(table.col("NAME") == name);
     if (sel.nrow() == 1) {
       unsigned int rownr = 0;
       ScalarColumn<int> typeCol(sel, "FUNKLETTYPE");
@@ -594,7 +594,7 @@ void ParmDBCasa::putNewDefValue(const std::string& name,
   Table& table = itsTables[2];
   unsigned int rownr = table.nrow();
   table.addRow();
-  ScalarColumn<casacore::String> nameCol(table, "NAME");
+  ScalarColumn<std::string> nameCol(table, "NAME");
   ScalarColumn<int> typeCol(table, "FUNKLETTYPE");
   ArrayColumn<bool> maskCol(table, "SOLVABLE");
   ArrayColumn<double> valCol(table, "VALUES");
@@ -691,8 +691,8 @@ std::vector<std::string> ParmDBCasa::getNames(
     Regex regex(Regex::fromPattern(parmNamePattern));
     table = table(table.col("NAME") == regex);
   }
-  casacore::Vector<casacore::String> names =
-      ScalarColumn<casacore::String>(table, "NAME").getColumn();
+  casacore::Vector<std::string> names =
+      ScalarColumn<std::string>(table, "NAME").getColumn();
   return std::vector<std::string>(names.cbegin(), names.cend());
 }
 

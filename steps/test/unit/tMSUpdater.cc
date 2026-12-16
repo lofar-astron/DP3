@@ -144,18 +144,18 @@ BOOST_DATA_TEST_CASE_F(
 
   // Check that the fields in fields_to_write are adjusted and that the
   // other fields did not change.
-  const casacore::String data_column_name =
+  const std::string data_column_name =
       casacore::MS::columnName(casacore::MS::DATA);
-  const casacore::String flag_column_name =
+  const std::string flag_column_name =
       casacore::MS::columnName(casacore::MS::FLAG);
-  const casacore::String weight_column_name =
+  const std::string weight_column_name =
       casacore::MS::columnName(casacore::MS::WEIGHT_SPECTRUM);
 
   // Read one time slot at a time using these iterators.
   casacore::TableIterator original_time_iterator(
-      original_ms, casacore::Block<casacore::String>(1, "TIME"));
+      original_ms, casacore::Block<std::string>(1, "TIME"));
   casacore::TableIterator updated_time_iterator(
-      updated_ms, casacore::Block<casacore::String>(1, "TIME"));
+      updated_ms, casacore::Block<std::string>(1, "TIME"));
 
   while (!original_time_iterator.pastEnd()) {
     BOOST_TEST_REQUIRE(!updated_time_iterator.pastEnd());
