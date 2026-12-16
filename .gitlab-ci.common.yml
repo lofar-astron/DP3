@@ -206,7 +206,7 @@ test-gpu:
     - das6-gpu
   allow_failure: true
   before_script:
-    - module load spack/2026.11.19
+    - module load spack/2026.12.11
     - module load casacore python py-pip py-numpy py-casacore boost openblas
     - module load aoflagger cfitsio hdf5 gsl fftw cuda openssl eigen everybeam/0.9.2
     - module try-load ccache
