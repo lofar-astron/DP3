@@ -4,7 +4,7 @@
 //
 // @author Tammo Jan Dijkema & André Offringa
 
-#include "DDECal.h"
+#include "DdeCal.h"
 
 #include <algorithm>
 #include <array>
@@ -67,95 +67,92 @@ using dp3::common::operator<<;
 
 namespace dp3::steps {
 
-DDECal::DDECal(const common::ParameterSet& parset, const std::string& prefix)
-    : settings_(parset, prefix),
+DdeCal::DdeCal(const common::ParameterSet& parset, const std::string& prefix)
+    : DdeCalBase(parset, prefix),
       solutions_(),
-      initial_solutions_(parset, prefix),
-      requested_solution_interval_(settings_.solution_interval),
       n_solution_intervals_(1),
       first_solution_index_(0),
-      n_channels_(settings_.n_channels),
+      n_channels_(GetSettings().n_channels),
       uvw_flag_step_(parset, prefix, Step::MsType::kRegular),
-      store_solution_in_buffer_(parset.getBool(prefix + "storebuffer", false)),
-      statistics_stream_() {
-  if (!settings_.stat_filename.empty()) {
+      store_solution_in_buffer_(parset.getBool(prefix + "storebuffer", false)) {
+  if (!GetSettings().stat_filename.empty()) {
     statistics_stream_ =
-        std::make_unique<std::ofstream>(settings_.stat_filename);
+        std::make_unique<std::ofstream>(GetSettings().stat_filename);
   }
 
-  if (!settings_.h5parm_name.empty()) {
-    solution_writer_ =
-        std::make_unique<ddecal::SolutionWriter>(settings_.h5parm_name);
+  if (!GetSettings().h5parm_name.empty()) {
+    SetSolutionWriter(
+        std::make_unique<ddecal::SolutionWriter>(GetSettings().h5parm_name));
   }
 
   // Initialize steps
-  initializeColumnReaders(parset, prefix);
-  initializeIDG(parset, prefix);
-  initializePredictSteps(parset, prefix);
+  InitializeColumnReaders(parset, prefix);
+  InitializeIDG(parset, prefix);
+  InitializePredictSteps(parset, prefix);
 }
 
-void DDECal::initializeColumnReaders(const common::ParameterSet& parset,
+void DdeCal::InitializeColumnReaders(const common::ParameterSet& parset,
                                      const std::string& prefix) {
-  for (const std::string& col : settings_.model_data_columns) {
-    patches_per_direction_.emplace_back(1, col);
-    direction_names_.emplace_back(prefix + col);
-    steps_.push_back(std::make_shared<MsColumnReader>(parset, prefix,
-                                                      MsType::kRegular, col));
-    setModelNextSteps(*steps_.back(), col, parset, prefix);
+  for (const std::string& col : GetSettings().model_data_columns) {
+    GetPatchesPerDirection().emplace_back(1, col);
+    GetDirectionNames().emplace_back(prefix + col);
+    GetSteps().push_back(std::make_shared<MsColumnReader>(
+        parset, prefix, MsType::kRegular, col));
+    SetModelNextSteps(*GetSteps().back(), col, parset, prefix);
   }
 }
 
-void DDECal::initializeModelReuse() {
+void DdeCal::InitializeModelReuse() {
+  DdeCalBase::InitializeModelReuse();
   const std::vector<std::pair<std::string, std::string>> reused_directions =
-      settings_.GetReusedDirections(getInfoIn().GetDirections());
+      GetSettings().GetReusedDirections(getInfoIn().GetDirections());
 
   for (const auto& [name, name_without_prefix] : reused_directions) {
-    // Keep using the original name with prefix in DPBuffers.
-    direction_names_.emplace_back(name);
-    reused_direction_names_.emplace_back(name);
-
-    patches_per_direction_.emplace_back(1, name_without_prefix);
+    // Add original direction names to model_direction_names for bufin model
+    // data verification.
+    model_direction_names_.emplace_back(name);
 
     // Add a nullptr step for this direction, so there is still an entry in
     // itsSteps for each direction.
-    steps_.emplace_back();
+    GetSteps().emplace_back();
   }
 }
 
-void DDECal::initializeIDG(const common::ParameterSet& parset,
+void DdeCal::InitializeIDG(const common::ParameterSet& parset,
                            const std::string& prefix) {
   // TODO it would be nicer to get a new method in the DS9 reader to first get
   // names of directions and pass that to idgpredict. It will then read it
   // itself instead of DDECal having to do everything. It is better to do it all
   // in IDGPredict, so we can also make it
-  if (settings_.idg_region_filename.empty() &&
-      settings_.idg_image_filenames.empty()) {
+  if (GetSettings().idg_region_filename.empty() &&
+      GetSettings().idg_image_filenames.empty()) {
     return;
   }
 
   const std::vector<FitsReader> readers =
-      IDGPredict::GetReaders(settings_.idg_image_filenames);
+      IDGPredict::GetReaders(GetSettings().idg_image_filenames);
   std::vector<Facet> facets =
-      IDGPredict::GetFacets(settings_.idg_region_filename, readers.front());
+      IDGPredict::GetFacets(GetSettings().idg_region_filename, readers.front());
 
   for (size_t i = 0; i < facets.size(); ++i) {
     std::string facet_dir_label = facets[i].DirectionLabel();
     std::string dir_name =
         facet_dir_label.empty() ? ("dir" + std::to_string(i)) : facet_dir_label;
 
-    patches_per_direction_.emplace_back(1, dir_name);
-    direction_names_.emplace_back(prefix + dir_name);
+    GetPatchesPerDirection().emplace_back(1, dir_name);
+    GetDirectionNames().emplace_back(prefix + dir_name);
 
-    steps_.push_back(std::make_shared<IDGPredict>(
+    GetSteps().push_back(std::make_shared<IDGPredict>(
         parset, prefix, readers, std::vector<Facet>{facets[i]}));
-    setModelNextSteps(*steps_.back(), facet_dir_label, parset, prefix);
+    SetModelNextSteps(*GetSteps().back(), facet_dir_label, parset, prefix);
   }
 }
 
-void DDECal::initializePredictSteps(const common::ParameterSet& parset,
+void DdeCal::InitializePredictSteps(const common::ParameterSet& parset,
                                     const std::string& prefix) {
   std::vector<std::vector<std::string>> directions =
-      sky_model::MakeDirectionList(settings_.directions, settings_.source_db);
+      sky_model::MakeDirectionList(GetSettings().directions,
+                                   GetSettings().source_db);
 
 #if !defined(HAVE_GPU_SUPPORT)
   if (parset.getBool(prefix + "usegpuprediction", false)) {
@@ -169,7 +166,7 @@ void DDECal::initializePredictSteps(const common::ParameterSet& parset,
 #if defined(USE_FAST_PREDICT) && defined(HAVE_GPU_SUPPORT)
   std::shared_ptr<cu::Device> device;
   std::shared_ptr<cu::Context> context;
-  if (!directions.empty() && !settings_.use_sagecal_predict &&
+  if (!directions.empty() && !GetSettings().use_sagecal_predict &&
       parset.getBool(prefix + "usefastpredict", true) &&
       parset.getBool(prefix + "usegpuprediction", false)) {
     const auto resources = GetPredictionGpuResources();
@@ -181,9 +178,9 @@ void DDECal::initializePredictSteps(const common::ParameterSet& parset,
 #endif
 
   for (std::vector<std::string>& direction : directions) {
-    if (settings_.use_sagecal_predict) {
+    if (GetSettings().use_sagecal_predict) {
 #if defined(HAVE_LIBDIRAC) || defined(HAVE_LIBDIRAC_CUDA)
-      steps_.push_back(
+      GetSteps().push_back(
           std::make_shared<SagecalPredict>(parset, prefix, direction));
 #else
       throw std::runtime_error(
@@ -198,15 +195,15 @@ void DDECal::initializePredictSteps(const common::ParameterSet& parset,
         predict->SetFastPredictBatcher(multi_predict_);
       }
 #endif
-      steps_.push_back(std::move(predict));
+      GetSteps().push_back(std::move(predict));
     }
-    setModelNextSteps(*steps_.back(), direction.front(), parset, prefix);
-    direction_names_.push_back(prefix + direction.front());
-    patches_per_direction_.push_back(std::move(direction));
+    SetModelNextSteps(*GetSteps().back(), direction.front(), parset, prefix);
+    GetDirectionNames().push_back(prefix + direction.front());
+    GetPatchesPerDirection().push_back(std::move(direction));
   }
 }
 
-void DDECal::setModelNextSteps(Step& step, const std::string& direction,
+void DdeCal::SetModelNextSteps(Step& step, const std::string& direction,
                                const common::ParameterSet& parset,
                                const std::string& prefix) const {
   std::string step_names_key = prefix + "modelnextsteps." + direction;
@@ -224,22 +221,23 @@ void DDECal::setModelNextSteps(Step& step, const std::string& direction,
   }
 }
 
-void DDECal::updateInfo(const DPInfo& infoIn) {
+void DdeCal::updateInfo(const DPInfo& infoIn) {
   Step::updateInfo(infoIn);
 
-  solver_ = ddecal::CreateSolver(settings_, infoIn.antennaNames());
+  SetSolver(ddecal::CreateSolver(GetSettings(), infoIn.antennaNames()));
 
-  initializeModelReuse();
+  InitializeModelReuse();
 
-  if (patches_per_direction_.size() == 0) {
+  if (GetPatchesPerDirection().empty()) {
     throw std::runtime_error(
         "DDECal initialized with 0 directions: something is wrong with your "
         "parset or your sourcedb");
   }
 
-  settings_.PrepareSubSolutionsPerDirection(patches_per_direction_.size());
+  GetSettings().PrepareSubSolutionsPerDirection(
+      GetPatchesPerDirection().size());
 
-  if (settings_.aggregate) {
+  if (GetSettings().aggregate) {
 #ifndef HAVE_CALIBRATION_AGGREGATION
     throw std::runtime_error(
         "ddecal.aggregate=true was requested, but this DP3 binary was built "
@@ -247,17 +245,17 @@ void DDECal::updateInfo(const DPInfo& infoIn) {
         "-DUSE_CALIBRATION_AGGREGATION=ON, or set "
         "ddecal.aggregate=false.");
 #endif
-    settings_.CheckAggregationSupported();
+    GetSettings().CheckAggregationSupported();
   }
 
   uvw_flag_step_.updateInfo(infoIn);
 
-  if (requested_solution_interval_ == 0) {
-    requested_solution_interval_ = getInfoOut().ntime();
+  if (GetRequestedSolutionInterval() == 0) {
+    SetRequestedSolutionInterval(getInfoOut().ntime());
   }
 
   // Update info for substeps and set other required parameters
-  for (std::shared_ptr<ModelDataStep>& step : steps_) {
+  for (std::shared_ptr<ModelDataStep>& step : GetSteps()) {
     if (!step) continue;
 
     step->setInfo(infoIn);
@@ -265,11 +263,11 @@ void DDECal::updateInfo(const DPInfo& infoIn) {
     if (auto s = std::dynamic_pointer_cast<Predict>(step)) {
       s->SetThreadData(&measures_mutex_);
     } else if (auto s = std::dynamic_pointer_cast<IDGPredict>(step)) {
-      n_solution_intervals_ =
-          std::max(n_solution_intervals_, s->GetBufferSize() / steps_.size() /
-                                              requested_solution_interval_);
+      n_solution_intervals_ = std::max(n_solution_intervals_,
+                                       s->GetBufferSize() / GetSteps().size() /
+                                           GetRequestedSolutionInterval());
       // We increment by one so the IDGPredict will not flush in its process
-      s->SetBufferSize(requested_solution_interval_ * n_solution_intervals_ +
+      s->SetBufferSize(GetRequestedSolutionInterval() * n_solution_intervals_ +
                        1);
     } else if (std::dynamic_pointer_cast<MsColumnReader>(step)) {
       // Step is valid. There's nothing to set.
@@ -286,27 +284,27 @@ void DDECal::updateInfo(const DPInfo& infoIn) {
     data_result_step_ = std::make_shared<ResultStep>();
     uvw_flag_step_.setNextStep(data_result_step_);
   }
-  if (!uvw_flag_step_.isDegenerate() || settings_.min_vis_ratio > 0.0) {
+  if (!uvw_flag_step_.isDegenerate() || GetSettings().min_vis_ratio > 0.0) {
     // The UVWFlagger and/or flagChannelBlock() may modify the flags.
     // Create a buffer for storing the original flags.
-    original_flags_.resize({n_solution_intervals_, requested_solution_interval_,
-                            infoIn.nbaselines(), infoIn.nchan(),
-                            infoIn.ncorr()});
+    original_flags_.resize({n_solution_intervals_,
+                            GetRequestedSolutionInterval(), infoIn.nbaselines(),
+                            infoIn.nchan(), infoIn.ncorr()});
   }
 
   // For each sub step chain, add a resultstep and get required fields.
-  required_fields_.resize(steps_.size());
-  result_steps_.resize(steps_.size());
-  for (size_t dir = 0; dir < steps_.size(); ++dir) {
-    if (!steps_[dir]) continue;
+  required_fields_.resize(GetSteps().size());
+  result_steps_.resize(GetSteps().size());
+  for (size_t dir = 0; dir < GetSteps().size(); ++dir) {
+    if (!GetSteps()[dir]) continue;
 
-    required_fields_[dir] = base::GetChainRequiredFields(steps_[dir]);
+    required_fields_[dir] = base::GetChainRequiredFields(GetSteps()[dir]);
 
     result_steps_[dir] = std::make_shared<MultiResultStep>(
-        requested_solution_interval_ * n_solution_intervals_);
+        GetRequestedSolutionInterval() * n_solution_intervals_);
 
     // Add the resultstep to the end of the model next steps
-    std::shared_ptr<Step> step = steps_[dir];
+    std::shared_ptr<Step> step = GetSteps()[dir];
     while (step->getNextStep()) {
       step = step->getNextStep();
     }
@@ -337,71 +335,60 @@ void DDECal::updateInfo(const DPInfo& infoIn) {
     antennaPos[i][2] = pos.getValue()[2];
   }
 
-  if (solution_writer_) {
+  if (GetSolutionWriter()) {
     // Fill antenna info in H5Parm.
     // Fill in metadata for all antennas, also those that may be filtered out.
-    solution_writer_->AddAntennas(getInfoOut().antennaNames(), antennaPos);
+    GetSolutionWriter()->AddAntennas(getInfoOut().antennaNames(), antennaPos);
   }
 
-  size_t nSolTimes = (getInfoOut().ntime() + requested_solution_interval_ - 1) /
-                     requested_solution_interval_;
-  size_t nChannelBlocks = getInfoOut().nchan() / n_channels_;
-  solutions_.resize(nSolTimes);
+  size_t nSolTimes =
+      (getInfoOut().ntime() + GetRequestedSolutionInterval() - 1) /
+      GetRequestedSolutionInterval();
+  const size_t n_channel_blocks = getInfoOut().nchan() / n_channels_;
+  GetSolutions().resize(nSolTimes);
   n_iterations_.resize(nSolTimes);
   n_approximating_iterations_.resize(nSolTimes);
-  constraint_solutions_.resize(nSolTimes);
-  visibilities_in_interval_.assign(nChannelBlocks,
+  GetConstraintSolutions().resize(nSolTimes);
+  visibilities_in_interval_.assign(n_channel_blocks,
                                    std::pair<size_t, size_t>(0, 0));
 
-  channel_block_start_.resize(nChannelBlocks + 1);
-  channel_block_frequencies_.resize(nChannelBlocks);
-  channel_block_start_.front() = 0;
-  for (size_t chBlock = 0; chBlock != nChannelBlocks; ++chBlock) {
-    channel_block_start_[chBlock + 1] =
-        (chBlock + 1) * getInfoOut().nchan() / nChannelBlocks;
-    const size_t blockSize =
-        channel_block_start_[chBlock + 1] - channel_block_start_[chBlock];
-    const double* freqStart =
-        getInfoOut().chanFreqs().data() + channel_block_start_[chBlock];
-    const double meanFreq =
-        std::accumulate(freqStart, freqStart + blockSize, 0.0) / blockSize;
-    channel_block_frequencies_[chBlock] = meanFreq;
-  }
+  DetermineChannelBlocks(channel_block_start_);
+  channel_block_frequencies_ = GetChannelBlockFrequencies();
 
   weights_per_antenna_.assign(
       channel_block_frequencies_.size() * getInfoOut().antennaUsed().size(),
       0.0);
 
-  source_directions_.reserve(steps_.size());
+  GetSourceDirections().reserve(GetSteps().size());
   std::map<std::string, dp3::base::Direction>& directions =
       GetWritableInfoOut().GetDirections();
-  for (unsigned int i = 0; i < steps_.size(); ++i) {
-    const std::shared_ptr<ModelDataStep>& step = steps_[i];
+  for (unsigned int i = 0; i < GetSteps().size(); ++i) {
+    const std::shared_ptr<ModelDataStep>& step = GetSteps()[i];
     base::Direction direction = getInfoOut().phaseCenterDirection();
 
     if (step) {
       direction = step->GetFirstDirection();
     } else {
-      auto search_result = directions.find(direction_names_[i]);
+      auto search_result = directions.find(GetDirectionNames()[i]);
       if (search_result != directions.end()) {
         direction = search_result->second;
-        if (!settings_.keep_model_data) {
+        if (!GetSettings().keep_model_data) {
           // Remove the consumed directions from the output directions list.
           directions.erase(search_result);
         }
       }
     }
 
-    source_directions_.push_back(direction);
+    GetSourceDirections().push_back(direction);
   }
 
   // Save directions of model data for next steps.
-  if (settings_.keep_model_data) {
-    assert(source_directions_.size() == direction_names_.size());
+  if (GetSettings().keep_model_data) {
+    assert(GetSourceDirections().size() == GetDirectionNames().size());
 
-    for (size_t i = 0; i < direction_names_.size(); ++i) {
-      GetWritableInfoOut().GetDirections()[direction_names_[i]] =
-          source_directions_[i];
+    for (size_t i = 0; i < GetDirectionNames().size(); ++i) {
+      GetWritableInfoOut().GetDirections()[GetDirectionNames()[i]] =
+          GetSourceDirections()[i];
     }
   }
 
@@ -414,89 +401,116 @@ void DDECal::updateInfo(const DPInfo& infoIn) {
     used_antenna_positions.push_back(antennaPos[ant]);
   }
 
-  for (ddecal::SolverBase* solver : solver_->ConstraintSolvers()) {
-    InitializeSolverConstraints(*solver, settings_, used_antenna_positions,
-                                used_antenna_names, source_directions_,
+  for (ddecal::SolverBase* solver : GetSolver().ConstraintSolvers()) {
+    InitializeSolverConstraints(*solver, GetSettings(), used_antenna_positions,
+                                used_antenna_names, GetSourceDirections(),
                                 channel_block_frequencies_);
   }
 
-  size_t nSt = getInfoOut().antennaUsed().size();
+  size_t n_st = getInfoOut().antennaUsed().size();
   // Give renumbered antennas to solver
-  solver_->Initialize(nSt, settings_.sub_solutions_per_direction,
-                      nChannelBlocks);
+  GetSolver().Initialize(n_st, GetSettings().sub_solutions_per_direction,
+                         n_channel_blocks);
 
   for (size_t i = 0; i < nSolTimes; ++i) {
-    solutions_[i].resize(nChannelBlocks);
+    GetSolutions()[i].resize(n_channel_blocks);
   }
 
-  initial_solutions_.Initialize(patches_per_direction_.size(),
-                                solver_->NSolutionPolarizations());
+  GetInitialSolutions().Initialize(GetPatchesPerDirection().size(),
+                                   GetSolver().NSolutionPolarizations());
 }
 
-void DDECal::show(std::ostream& os) const {
-  os << "DDECal " << settings_.name << '\n'
-     << "  mode (constraints):  " << ToString(settings_.mode) << '\n'
+void DdeCal::DetermineChannelBlocks(std::vector<size_t>& channel_blocks) const {
+  const size_t n_channel_blocks = getInfoOut().nchan() / n_channels_;
+  channel_blocks.resize(n_channel_blocks + 1);
+  channel_blocks.front() = 0;
+  for (size_t ch_block = 0; ch_block != n_channel_blocks; ++ch_block) {
+    channel_blocks[ch_block + 1] =
+        (ch_block + 1) * getInfoOut().nchan() / n_channel_blocks;
+  }
+}
+
+std::vector<double> DdeCal::GetChannelBlockFrequencies() const {
+  size_t n_channel_blocks = getInfoOut().nchan() / n_channels_;
+  std::vector<double> channel_block_frequencies;
+
+  channel_block_frequencies.resize(n_channel_blocks);
+  for (size_t ch_block = 0; ch_block != n_channel_blocks; ++ch_block) {
+    const size_t block_size =
+        channel_block_start_[ch_block + 1] - channel_block_start_[ch_block];
+    const double* freq_start =
+        getInfoOut().chanFreqs().data() + channel_block_start_[ch_block];
+    const double meanFreq =
+        std::accumulate(freq_start, freq_start + block_size, 0.0) / block_size;
+    channel_block_frequencies[ch_block] = meanFreq;
+  }
+  return channel_block_frequencies;
+}
+
+void DdeCal::show(std::ostream& os) const {
+  os << getStepName() << " " << GetSettings().name << '\n'
+     << "  mode (constraints):  " << ToString(GetSettings().mode) << '\n'
      << "  algorithm:           "
-     << ddecal::ToString(settings_.solver_algorithm) << '\n'
-     << "  H5Parm:              " << settings_.h5parm_name << '\n'
+     << ddecal::ToString(GetSettings().solver_algorithm) << '\n'
+     << "  H5Parm:              " << GetSettings().h5parm_name << '\n'
      << "  write sol to buffer: " << std::boolalpha << store_solution_in_buffer_
      << '\n'
-     << "  solution interval:   " << requested_solution_interval_ << '\n'
+     << "  solution interval:   " << GetRequestedSolutionInterval() << '\n'
      << "  nchan:               " << n_channels_ << '\n'
-     << "  direction count:     " << patches_per_direction_.size() << '\n'
-     << "  directions:          " << patches_per_direction_ << '\n'
-     << "  sols per direction:  " << settings_.sub_solutions_per_direction
+     << "  direction count:     " << GetPatchesPerDirection().size() << '\n'
+     << "  directions:          " << GetPatchesPerDirection() << '\n'
+     << "  sols per direction:  " << GetSettings().sub_solutions_per_direction
      << '\n'
-     << "  aggregate:           " << std::boolalpha << settings_.aggregate
+     << "  aggregate:           " << std::boolalpha << GetSettings().aggregate
      << '\n';
-  initial_solutions_.Show(os);
-  if (settings_.min_vis_ratio != 0.0) {
-    os << "  min visib. ratio:    " << settings_.min_vis_ratio << '\n';
+  GetInitialSolutions().Show(os);
+  if (GetSettings().min_vis_ratio != 0.0) {
+    os << "  min visib. ratio:    " << GetSettings().min_vis_ratio << '\n';
   }
-  os << "  tolerance:           " << solver_->GetAccuracy() << '\n'
-     << "  max iter:            " << solver_->GetMaxIterations() << '\n'
+  os << "  tolerance:           " << GetSolver()->GetAccuracy() << '\n'
+     << "  max iter:            " << GetSolver()->GetMaxIterations() << '\n'
      << "  flag unconverged:    " << std::boolalpha
-     << settings_.flag_unconverged << '\n'
+     << GetSettings().flag_unconverged << '\n'
      << "     diverged only:    " << std::boolalpha
-     << settings_.flag_diverged_only << '\n'
+     << GetSettings().flag_diverged_only << '\n'
      << "  propagate solutions: " << std::boolalpha
-     << settings_.propagate_solutions << '\n'
+     << GetSettings().propagate_solutions << '\n'
      << "       converged only: " << std::boolalpha
-     << settings_.propagate_converged_only << '\n'
+     << GetSettings().propagate_converged_only << '\n'
      << "  detect stalling:     " << std::boolalpha
-     << solver_->GetDetectStalling() << '\n'
-     << "  step size:           " << solver_->GetStepSize() << '\n';
-  ShowConstraintSettings(os, settings_);
-  os << "  approximate fitter:  " << settings_.approximate_tec << '\n'
-     << "  only predict:        " << settings_.only_predict << '\n'
-     << "  subtract model:      " << settings_.subtract << '\n'
-     << "  keep model:          " << settings_.keep_model_data << '\n';
-  for (size_t i = 0; i < steps_.size(); ++i) {
-    std::shared_ptr<Step> step = steps_[i];
+     << GetSolver()->GetDetectStalling() << '\n'
+     << "  step size:           " << GetSolver()->GetStepSize() << '\n';
+  ShowConstraintSettings(os, GetSettings());
+  os << "  approximate fitter:  " << GetSettings().approximate_tec << '\n'
+     << "  only predict:        " << GetSettings().only_predict << '\n'
+     << "  subtract model:      " << GetSettings().subtract << '\n'
+     << "  keep model:          " << GetSettings().keep_model_data << '\n';
+  for (size_t i = 0; i < GetSteps().size(); ++i) {
+    std::shared_ptr<Step> step = GetSteps()[i];
     if (step) {
-      os << "Model steps for direction " << patches_per_direction_[i][0]
+      os << "Model steps for direction " << GetPatchesPerDirection()[i][0]
          << '\n';
       do {
         step->show(os);
         step = step->getNextStep();
       } while (step);
     } else {
-      os << "Direction " << patches_per_direction_[i][0] << " reuses data from "
-         << direction_names_[i];
+      os << "Direction " << GetPatchesPerDirection()[i][0]
+         << " reuses data from " << GetDirectionNames()[i];
     }
     os << '\n';
   }
   uvw_flag_step_.show(os);
 }
 
-void DDECal::showTimings(std::ostream& os, double duration) const {
-  double totaltime = timer_.getElapsed();
+void DdeCal::showTimings(std::ostream& os, double duration) const {
+  const double totaltime = GetTimer().getElapsed();
   os << "  ";
-  FlagCounter::showPerc1(os, timer_.getElapsed(), duration);
-  os << " DDECal " << settings_.name << '\n';
+  FlagCounter::showPerc1(os, GetTimer().getElapsed(), duration);
+  os << getStepName() << " " << GetSettings().name << '\n';
 
   os << "          ";
-  FlagCounter::showPerc1(os, predict_timer_.getElapsed(), totaltime);
+  FlagCounter::showPerc1(os, GetPredictTimer().getElapsed(), totaltime);
   os << " of it spent in predict" << '\n';
 
 #ifdef HAVE_CALIBRATION_AGGREGATION
@@ -504,18 +518,18 @@ void DDECal::showTimings(std::ostream& os, double duration) const {
 #endif
 
   os << "          ";
-  FlagCounter::showPerc1(os, solve_timer_.getElapsed(), totaltime);
+  FlagCounter::showPerc1(os, GetSolveTimer().getElapsed(), totaltime);
   os << " of it spent in estimating gains and computing residuals" << '\n';
 
-  solver_->GetTimings(os, solve_timer_.getElapsed());
+  GetSolver()->GetTimings(os, GetSolveTimer().getElapsed());
 
   os << "          ";
-  FlagCounter::showPerc1(os, write_timer_.getElapsed(), totaltime);
+  FlagCounter::showPerc1(os, GetWriteTimer().getElapsed(), totaltime);
   os << " of it spent in writing gain solutions to disk" << '\n';
 
   os << "          ";
   os << "Substeps taken:" << '\n';
-  for (const std::shared_ptr<ModelDataStep>& step : steps_) {
+  for (const std::shared_ptr<ModelDataStep>& step : GetSteps()) {
     if (!step) continue;
 
     std::ostringstream step_stream;
@@ -535,8 +549,8 @@ void DDECal::showTimings(std::ostream& os, double duration) const {
 }
 
 #ifdef HAVE_CALIBRATION_AGGREGATION
-void DDECal::ShowAggregateTimings(std::ostream& os, double total_time) const {
-  if (settings_.aggregate) {
+void DdeCal::ShowAggregateTimings(std::ostream& os, double total_time) const {
+  if (GetSettings().aggregate) {
     // The accumulation runs inside the predict timer, so it is indented under
     // it. Finalization is a separate part of the step and sits at the same
     // level as the other entries.
@@ -577,38 +591,38 @@ void DDECal::ShowAggregateTimings(std::ostream& os, double total_time) const {
 }
 #endif
 
-void DDECal::InitializeSolutions(size_t buffer_index, double time) {
+void DdeCal::InitializeSolutions(size_t buffer_index, double time) {
   const size_t solution_index = first_solution_index_ + buffer_index;
-  assert(solution_index < solutions_.size());
+  assert(solution_index < GetSolutions().size());
 
   bool propagate_solutions =
-      solution_index > 0 && settings_.propagate_solutions;
+      solution_index > 0 && GetSettings().propagate_solutions;
   if (propagate_solutions &&
-      n_iterations_[solution_index - 1] > solver_->GetMaxIterations() &&
-      settings_.propagate_converged_only) {
+      n_iterations_[solution_index - 1] > GetSolver().GetMaxIterations() &&
+      GetSettings().propagate_converged_only) {
     propagate_solutions = false;
   }
 
-  const bool use_initial_solutions = !initial_solutions_.Empty();
+  const bool use_initial_solutions = !GetInitialSolutions().Empty();
 
   if (propagate_solutions) {
     // Initialize solutions with those of the previous step.
-    solutions_[solution_index] = solutions_[solution_index - 1];
+    GetSolutions()[solution_index] = GetSolutions()[solution_index - 1];
   } else if (use_initial_solutions) {
-    initial_solutions_.Read(settings_, solutions_[solution_index],
-                            getInfoOut().GetUsedAntennaNames(),
-                            channel_block_frequencies_, source_directions_,
-                            time);
+    GetInitialSolutions().Read(GetSettings(), GetSolutions()[solution_index],
+                               getInfoOut().GetUsedAntennaNames(),
+                               channel_block_frequencies_,
+                               GetSourceDirections(), time);
   } else {
-    const size_t n_solutions = settings_.GetNSolutions();
+    const size_t n_solutions = GetSettings().GetNSolutions();
     const size_t n_solution_values = n_solutions *
                                      getInfoOut().antennaUsed().size() *
-                                     solver_->NSolutionPolarizations();
+                                     GetSolver().NSolutionPolarizations();
 
-    if (solver_->NSolutionPolarizations() == 4) {
+    if (GetSolver().NSolutionPolarizations() == 4) {
       // Initialize solutions with unity matrix [1 0 ; 0 1].
       for (std::vector<casacore::DComplex>& solution_vector :
-           solutions_[solution_index]) {
+           GetSolutions()[solution_index]) {
         solution_vector.resize(n_solution_values);
         for (size_t i = 0; i < n_solution_values; i += 4) {
           solution_vector[i + 0] = 1.0;
@@ -620,14 +634,14 @@ void DDECal::InitializeSolutions(size_t buffer_index, double time) {
     } else {
       // Initialize solutions with 1.
       for (std::vector<casacore::DComplex>& solution_vector :
-           solutions_[solution_index]) {
+           GetSolutions()[solution_index]) {
         solution_vector.assign(n_solution_values, 1.0);
       }
     }
   }
 }
 
-void DDECal::flagChannelBlock(size_t cbIndex, size_t bufferIndex) {
+void DdeCal::FlagChannelBlock(size_t cbIndex, size_t bufferIndex) {
   const size_t nBl = getInfoOut().nbaselines();
   const size_t nChanBlocks = channel_block_frequencies_.size();
   const size_t channel_begin = channel_block_start_[cbIndex];
@@ -647,13 +661,13 @@ void DDECal::flagChannelBlock(size_t cbIndex, size_t bufferIndex) {
   }
 }
 
-std::vector<bool> DDECal::checkMinimumVisibilities(size_t bufferIndex) {
+std::vector<bool> DdeCal::CheckMinimumVisibilities(size_t bufferIndex) {
   std::vector<bool> rejected_channels(getInfoOut().nchan(), false);
   for (size_t cb = 0; cb != channel_block_frequencies_.size(); ++cb) {
     double fraction = double(visibilities_in_interval_[cb].first) /
                       visibilities_in_interval_[cb].second;
-    if (fraction < settings_.min_vis_ratio) {
-      flagChannelBlock(cb, bufferIndex);
+    if (fraction < GetSettings().min_vis_ratio) {
+      FlagChannelBlock(cb, bufferIndex);
       for (size_t channel = channel_block_start_[cb];
            channel < channel_block_start_[cb + 1]; ++channel) {
         rejected_channels[channel] = true;
@@ -663,45 +677,46 @@ std::vector<bool> DDECal::checkMinimumVisibilities(size_t bufferIndex) {
   return rejected_channels;
 }
 
-void DDECal::doSolve() {
-  if (!settings_.aggregate) {
+void DdeCal::DoSolve() {
+  if (!GetSettings().aggregate) {
     // Without aggregation nothing consumed the model results while the
     // buffers flowed through, so they are still sitting in the result
     // steps here. With aggregation, FoldInputBuffers() in doPrepare()
     // already moved them into the input buffers and released them.
-    for (size_t dir = 0; dir < patches_per_direction_.size(); ++dir) {
+    for (size_t dir = 0; dir < GetPatchesPerDirection().size(); ++dir) {
       // For directions that reuse model data, the model data of the various
       // time steps should already be in the input buffers.
-      if (!steps_[dir]) continue;
+      if (!GetSteps()[dir]) continue;
       // For directions that do not, the model data has been computed in the
       // substeps now and is waiting in the tailing MultiResultStep of each
       // substep chain. Move the model data from there to the input buffers.
-      if (auto s = dynamic_cast<IDGPredict*>(steps_[dir].get())) {
-        predict_timer_.start();
+      if (auto s = dynamic_cast<IDGPredict*>(GetSteps()[dir].get())) {
+        GetPredictTimer().start();
         s->flush();
-        predict_timer_.stop();
+        GetPredictTimer().stop();
       }
       for (size_t i = 0; i < result_steps_[dir]->size(); ++i) {
         // In the MultiResultStep, DPBuffers are stored flattened (1D vector) as
         // compared to the target shape of the input buffers (vector of
         // vectors):
-        const size_t sol_int = i / requested_solution_interval_;
-        const size_t timestep = i % requested_solution_interval_;
+        const size_t sol_int = i / GetRequestedSolutionInterval();
+        const size_t timestep = i % GetRequestedSolutionInterval();
         input_buffers_[sol_int][timestep]->MoveData(
-            *result_steps_[dir]->get()[i], "", direction_names_[dir]);
+            *result_steps_[dir]->get()[i], "", GetDirectionNames()[dir]);
       }
     }
   }
 
-  std::vector<ddecal::SolverBase*> solvers = solver_->ConstraintSolvers();
+  std::vector<ddecal::SolverBase*> solvers = GetSolver().ConstraintSolvers();
   const size_t n_channel_blocks = channel_block_frequencies_.size();
   const size_t n_antennas = getInfoOut().antennaUsed().size();
 
   // DDECal requires the unweighted model model when the model is subtracted
   // after calibration. Since the model data can be large, memory allocation
   // for this optional feature is done conditionally.
-  const bool keep_model_data =
-      settings_.only_predict || settings_.subtract || settings_.keep_model_data;
+  const bool keep_model_data = GetSettings().only_predict ||
+                               GetSettings().subtract ||
+                               GetSettings().keep_model_data;
 
   for (size_t i = 0; i < input_buffers_.size(); ++i) {
     const size_t solution_index = first_solution_index_ + i;
@@ -711,7 +726,7 @@ void DDECal::doSolve() {
     const size_t original_size = input_buffers_[i].size();
 
     // To learn how this condition could be met see AST-1589.
-    if (solution_index >= solutions_.size()) {
+    if (solution_index >= GetSolutions().size()) {
       throw std::runtime_error(
           "The number of computed time slots is smaller than "
           "the actual number of time intervals. Most likely, "
@@ -719,15 +734,15 @@ void DDECal::doSolve() {
     }
 
     ddecal::SolverBase::SolveResult solveResult;
-    if (!settings_.only_predict) {
+    if (!GetSettings().only_predict) {
 #ifdef HAVE_CALIBRATION_AGGREGATION
       std::vector<bool> rejected_channels;
 #endif
-      if (settings_.min_vis_ratio > 0.0) {
+      if (GetSettings().min_vis_ratio > 0.0) {
 #ifdef HAVE_CALIBRATION_AGGREGATION
-        rejected_channels = checkMinimumVisibilities(i);
+        rejected_channels = CheckMinimumVisibilities(i);
 #else
-        checkMinimumVisibilities(i);
+        CheckMinimumVisibilities(i);
 #endif
       }
 
@@ -754,7 +769,7 @@ void DDECal::doSolve() {
       // completed, so they are not passed to the next steps.
       // The padding buffers are filled with the data of the first buffer, but
       // they have all the data invalidated by setting all the flags to true.
-      while (input_buffers_[i].size() < requested_solution_interval_) {
+      while (input_buffers_[i].size() < GetRequestedSolutionInterval()) {
         std::unique_ptr<DPBuffer> padding_buffer = std::make_unique<DPBuffer>();
         const common::Fields fields =
             kDataField | kFlagsField | kWeightsField | kUvwField;
@@ -764,7 +779,7 @@ void DDECal::doSolve() {
       }
 
       const bool linear_mode =
-          settings_.solver_algorithm == ddecal::SolverAlgorithm::kLowRank;
+          GetSettings().solver_algorithm == ddecal::SolverAlgorithm::kLowRank;
 
       // With aggregation enabled, the weighted model data of the whole interval
       // is folded into one reduced system per (baseline, frequency) before the
@@ -772,7 +787,7 @@ void DDECal::doSolve() {
       // the unreduced normal equations, so the solver still returns the usual
       // per-antenna solutions, but the row extent no longer scales with the
       // solution interval.
-      const bool aggregated = settings_.aggregate;
+      const bool aggregated = GetSettings().aggregate;
       std::vector<base::DPBuffer> weighted_buffers;
 #ifdef HAVE_CALIBRATION_AGGREGATION
       std::vector<base::DPBuffer> reduced_buffers;
@@ -782,7 +797,7 @@ void DDECal::doSolve() {
 #endif
       {
         weighted_buffers.resize(input_buffers_[i].size());
-        ddecal::AssignAndWeight(input_buffers_[i], direction_names_,
+        ddecal::AssignAndWeight(input_buffers_[i], GetDirectionNames(),
                                 weighted_buffers, keep_model_data, linear_mode);
       }
 
@@ -798,57 +813,57 @@ void DDECal::doSolve() {
 
       InitializeSolutions(i, interval_time);
 
-      solve_timer_.start();
+      GetSolveTimer().start();
 
-      switch (settings_.solver_data_use) {
+      switch (GetSettings().solver_data_use) {
         case ddecal::SolverDataUse::kSingle: {
           const ddecal::UniSolveData solve_data(
-              std::move(solve_buffers), direction_names_, n_channel_blocks,
-              n_antennas, settings_.sub_solutions_per_direction, antennas1_,
+              std::move(solve_buffers), GetDirectionNames(), n_channel_blocks,
+              n_antennas, GetSettings().sub_solutions_per_direction, antennas1_,
               antennas2_);
-          if (settings_.model_weighted_constraints) {
-            solver_->SetDdConstraintWeights(solve_data.GetSolutionWeights());
+          if (GetSettings().model_weighted_constraints) {
+            GetSolver().SetDdConstraintWeights(solve_data.GetSolutionWeights());
           }
           aocommon::Logger::Debug
               << "Running DDECal " << (aggregated ? "aggregated " : "")
               << "single-visibility solver for current calibration "
                  "interval.\n";
-          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
-                                       interval_time);
+          solveResult = GetSolver().Solve(
+              solve_data, GetSolutions()[solution_index], interval_time);
         } break;
         case ddecal::SolverDataUse::kDual: {
           const ddecal::DuoSolveData solve_data(
-              std::move(solve_buffers), direction_names_, n_channel_blocks,
-              n_antennas, settings_.sub_solutions_per_direction, antennas1_,
+              std::move(solve_buffers), GetDirectionNames(), n_channel_blocks,
+              n_antennas, GetSettings().sub_solutions_per_direction, antennas1_,
               antennas2_);
-          if (settings_.model_weighted_constraints) {
-            solver_->SetDdConstraintWeights(solve_data.GetSolutionWeights());
+          if (GetSettings().model_weighted_constraints) {
+            GetSolver().SetDdConstraintWeights(solve_data.GetSolutionWeights());
           }
           aocommon::Logger::Debug
               << "Running DDECal " << (aggregated ? "aggregated " : "")
               << "dual-visibility solver for current calibration "
                  "interval.\n";
-          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
-                                       interval_time);
+          solveResult = GetSolver().Solve(
+              solve_data, GetSolutions()[solution_index], interval_time);
         } break;
         case ddecal::SolverDataUse::kFull: {
           const ddecal::FullSolveData solve_data(
-              std::move(solve_buffers), direction_names_, n_channel_blocks,
-              n_antennas, settings_.sub_solutions_per_direction, antennas1_,
+              std::move(solve_buffers), GetDirectionNames(), n_channel_blocks,
+              n_antennas, GetSettings().sub_solutions_per_direction, antennas1_,
               antennas2_);
-          if (settings_.model_weighted_constraints) {
-            solver_->SetDdConstraintWeights(solve_data.GetSolutionWeights());
+          if (GetSettings().model_weighted_constraints) {
+            GetSolver().SetDdConstraintWeights(solve_data.GetSolutionWeights());
           }
           aocommon::Logger::Debug << "Running DDECal "
                                   << (aggregated ? "aggregated " : "")
                                   << "solver for current calibration "
                                      "interval.\n";
-          solveResult = solver_->Solve(solve_data, solutions_[solution_index],
-                                       interval_time);
+          solveResult = GetSolver().Solve(
+              solve_data, GetSolutions()[solution_index], interval_time);
         } break;
       }
 
-      solve_timer_.stop();
+      GetSolveTimer().stop();
 
       n_iterations_[solution_index] = solveResult.iterations;
       n_approximating_iterations_[solution_index] =
@@ -859,20 +874,20 @@ void DDECal::doSolve() {
     // that may have been added.
     input_buffers_[i].resize(original_size);
 
-    if (settings_.only_predict) {
-      if (!settings_.keep_model_data) SumModels(i);
-    } else if (settings_.subtract || settings_.keep_model_data) {
+    if (GetSettings().only_predict) {
+      if (!GetSettings().keep_model_data) SumModels(i);
+    } else if (GetSettings().subtract || GetSettings().keep_model_data) {
       CorrectAndSubtractModels(i);
     }
 
     // Check for nonconvergence and flag if desired. Unconverged solutions are
     // identified by the number of iterations being one more than the max
     // allowed number
-    if (solveResult.iterations > solver_->GetMaxIterations() &&
-        settings_.flag_unconverged) {
+    if (solveResult.iterations > GetSolver().GetMaxIterations() &&
+        GetSettings().flag_unconverged) {
       for (auto& constraint_results : solveResult.results) {
         for (auto& result : constraint_results) {
-          if (settings_.flag_diverged_only) {
+          if (GetSettings().flag_diverged_only) {
             // Set weights with negative values (indicating unconverged
             // solutions that diverged) to zero (all other unconverged
             // solutions remain unflagged)
@@ -907,20 +922,20 @@ void DDECal::doSolve() {
       }
     }
     if (someConstraintHasResult) {
-      constraint_solutions_[solution_index] = solveResult.results;
+      GetConstraintSolutions()[solution_index] = solveResult.results;
     }
 
     // Store calibration solution for later calibration application steps.
     if (store_solution_in_buffer_) {
       const size_t n_antennas = getInfoOut().antennaUsed().size();
-      const size_t n_polarizations = solver_->NSolutionPolarizations();
-      input_buffers_[i].front()->SetSolution(solutions_[solution_index],
+      const size_t n_polarizations = GetSolver().NSolutionPolarizations();
+      input_buffers_[i].front()->SetSolution(GetSolutions()[solution_index],
                                              n_antennas, n_polarizations,
-                                             direction_names_);
+                                             GetDirectionNames());
     }
   }
 
-  timer_.stop();
+  GetTimer().stop();
 
   {
     for (size_t sol_int = 0; sol_int < input_buffers_.size(); ++sol_int) {
@@ -943,11 +958,11 @@ void DDECal::doSolve() {
   // been handed to the next step.
   StepProcessingEnd();
 
-  timer_.start();
+  GetTimer().start();
 }
 
 #ifdef HAVE_CALIBRATION_AGGREGATION
-std::vector<base::DPBuffer> DDECal::FinalizeAggregation(
+std::vector<base::DPBuffer> DdeCal::FinalizeAggregation(
     size_t interval, const std::vector<bool>& rejected_channels) {
   aggregation_finalization_timer_.start();
   std::vector<base::DPBuffer> reduced_buffers =
@@ -971,7 +986,7 @@ std::vector<base::DPBuffer> DDECal::FinalizeAggregation(
   return reduced_buffers;
 }
 
-void DDECal::FoldInputBuffers() {
+void DdeCal::FoldInputBuffers() {
   size_t n_inputs = 0;
   // Counts how many time steps have to be folded. This assumes that
   // interval could be more then one timestep which is currently not the case
@@ -979,36 +994,37 @@ void DDECal::FoldInputBuffers() {
   while (next_aggregate_result_ < n_inputs) {
     const size_t index = next_aggregate_result_;
 
-    for (size_t direction = 0; direction < steps_.size(); ++direction) {
-      if (steps_[direction] && result_steps_[direction]->size() <= index)
+    for (size_t direction = 0; direction < GetSteps().size(); ++direction) {
+      if (GetSteps()[direction] && result_steps_[direction]->size() <= index)
         return;
     }
     const size_t interval =
-        index / requested_solution_interval_;  // only one currently
-    const size_t timestep = index % requested_solution_interval_;
+        index / GetRequestedSolutionInterval();  // only one currently
+    const size_t timestep = index % GetRequestedSolutionInterval();
     base::DPBuffer& input = *input_buffers_[interval][timestep];
-    for (size_t direction = 0; direction < steps_.size(); ++direction) {
-      if (!steps_[direction]) continue;
+    for (size_t direction = 0; direction < GetSteps().size(); ++direction) {
+      if (!GetSteps()[direction]) continue;
       std::unique_ptr<DPBuffer>& result =
           result_steps_[direction]->get()[index];
       if (!result || result->GetTime() != input.GetTime()) {
         throw std::runtime_error("DDECal received out-of-order model results.");
       }
-      input.MoveData(*result, "", direction_names_[direction]);
+      input.MoveData(*result, "", GetDirectionNames()[direction]);
       result.reset();
     }
     if (aggregators_.size() <= interval) {
       aggregators_.push_back(std::make_unique<ddecal::SolveDataAggregator>(
-          direction_names_, antennas1_.size(),
-          settings_.sub_solutions_per_direction, settings_.solver_data_use,
-          getInfoOut().nchan()));
+          GetDirectionNames(), antennas1_.size(),
+          GetSettings().sub_solutions_per_direction,
+          GetSettings().solver_data_use, getInfoOut().nchan()));
     }
 
     // Weight and add to the aggregation buffer. The weighting is timed on its
     // own; the accumulation timer in doPrepare() covers the whole fold.
     aggregation_weighting_timer_.start();
-    ddecal::AssignAndWeight(input, direction_names_, weighted_aggregate_buffer_,
-                            settings_.keep_model_data, false);
+    ddecal::AssignAndWeight(input, GetDirectionNames(),
+                            weighted_aggregate_buffer_,
+                            GetSettings().keep_model_data, false);
     aggregation_weighting_timer_.stop();
     aggregators_[interval]->AddTimeSample(weighted_aggregate_buffer_);
     ++next_aggregate_result_;
@@ -1016,16 +1032,17 @@ void DDECal::FoldInputBuffers() {
 }
 #endif
 
-bool DDECal::process(std::unique_ptr<DPBuffer> bufin) {
+bool DdeCal::process(std::unique_ptr<DPBuffer> bufin) {
   StepProcessingStart();
+  GetTimer().start();
 
-  timer_.start();
-
-  // Check that all extra input data is there.
   // TODO(AST-1241): Handle these dependencies using Fields.
-  for (const std::string& name : reused_direction_names_) {
+  // Check bufin that input data for expected directions are there.
+  // Additional directions might be added by processes such as IDG (not in
+  // bufin)
+  for (const std::string& name : model_direction_names_) {
     if (!bufin->HasData(name)) {
-      throw std::runtime_error("DDECal '" + settings_.name +
+      throw std::runtime_error("DDECal '" + GetSettings().name +
                                "' did not receive model data named '" + name +
                                "'.");
     }
@@ -1034,16 +1051,16 @@ bool DDECal::process(std::unique_ptr<DPBuffer> bufin) {
 
   // Create a new solution interval if needed
   if (input_buffers_.empty() ||
-      input_buffers_.back().size() == requested_solution_interval_) {
+      input_buffers_.back().size() == GetRequestedSolutionInterval()) {
     input_buffers_.emplace_back();
   }
 
   input_buffers_.back().push_back(std::move(bufin));
-  doPrepare();
+  DoPrepare();
 
   if (input_buffers_.size() == n_solution_intervals_ &&
-      input_buffers_.back().size() == requested_solution_interval_) {
-    doSolve();
+      input_buffers_.back().size() == GetRequestedSolutionInterval()) {
+    DoSolve();
 
     // Clean up, prepare for next iteration
     first_solution_index_ += input_buffers_.size();
@@ -1063,12 +1080,12 @@ bool DDECal::process(std::unique_ptr<DPBuffer> bufin) {
     StepProcessingEnd();
   }
 
-  timer_.stop();
+  GetTimer().stop();
 
   return false;
 }
 
-void DDECal::doPrepare() {
+void DdeCal::DoPrepare() {
   // When UVW flagging is enabled, this input buffer is passed through the
   // UVWFlagger by moving it to itsUVWFlagStep and then extracting it again
   // from itsDataResultStep. itsInputBuffers then holds the updated buffer.
@@ -1089,7 +1106,7 @@ void DDECal::doPrepare() {
     input_buffer = data_result_step_->take();
   }
 
-  predict_timer_.start();
+  GetPredictTimer().start();
   aocommon::Logger::Debug
       << "Acquiring one timestep of model data for DDECal.\n";
 
@@ -1097,16 +1114,16 @@ void DDECal::doPrepare() {
   const size_t n_threads =
       schaapcommon::ThreadPool::GetInstance().NThreads() * 2;
 
-  if (steps_.size() >= n_threads) {
+  if (GetSteps().size() >= n_threads) {
     n_outer_threads = n_threads;
     n_inner_threads = 1;
   } else {
-    n_outer_threads = std::max<size_t>(1, steps_.size() / 2);
+    n_outer_threads = std::max<size_t>(1, GetSteps().size() / 2);
     n_inner_threads = std::max<size_t>(
         1, std::ceil(static_cast<double>(n_threads) / n_outer_threads));
   }
 
-  for (const std::shared_ptr<ModelDataStep>& step : steps_) {
+  for (const std::shared_ptr<ModelDataStep>& step : GetSteps()) {
     if (auto* predict = dynamic_cast<Predict*>(step.get());
         predict && predict->UsesFastPredict()) {
       predict->SetNumThreads(n_inner_threads);
@@ -1122,42 +1139,43 @@ void DDECal::doPrepare() {
 #endif
   if (use_serial_predict_loop) {
     std::atomic<size_t> next_direction{0};
-    const size_t n_workers = std::min(n_outer_threads, steps_.size());
+    const size_t n_workers = std::min(n_outer_threads, GetSteps().size());
     recursive_for.Run(0, n_workers, [&](size_t) {
       while (true) {
         const size_t direction =
             next_direction.fetch_add(1, std::memory_order_relaxed);
-        if (direction >= steps_.size()) break;
+        if (direction >= GetSteps().size()) break;
 
-        if (steps_[direction]) {
+        if (GetSteps()[direction]) {
           const bool is_column_reader =
-              dynamic_cast<MsColumnReader*>(steps_[direction].get());
+              dynamic_cast<MsColumnReader*>(GetSteps()[direction].get());
 
           if (!is_column_reader)
-            steps_[direction]->process(std::make_unique<DPBuffer>(
+            GetSteps()[direction]->process(std::make_unique<DPBuffer>(
                 *input_buffer, required_fields_[direction]));
         }
       }
     });
   } else {
-    recursive_for.Run(0, steps_.size(), [&](size_t direction) {
-      if (steps_[direction]) {  // When reusing model data, there is no step.
+    recursive_for.Run(0, GetSteps().size(), [&](size_t direction) {
+      if (GetSteps()[direction]) {  // When reusing model data, there is no
+                                    // step.
         // Don't process column readers yet; they need to be run serially (see
         // further below)
         const bool is_column_reader =
-            dynamic_cast<MsColumnReader*>(steps_[direction].get());
+            dynamic_cast<MsColumnReader*>(GetSteps()[direction].get());
         if (!is_column_reader)
-          steps_[direction]->process(std::make_unique<DPBuffer>(
+          GetSteps()[direction]->process(std::make_unique<DPBuffer>(
               *input_buffer, required_fields_[direction]));
       }
     });
   }
   // Call column readers serially, since CasaCore does not support reading
   // multiple columns in parallel.
-  for (size_t direction = 0; direction != steps_.size(); ++direction) {
-    if (steps_[direction] &&
-        dynamic_cast<MsColumnReader*>(steps_[direction].get())) {
-      steps_[direction]->process(std::make_unique<DPBuffer>(
+  for (size_t direction = 0; direction != GetSteps().size(); ++direction) {
+    if (GetSteps()[direction] &&
+        dynamic_cast<MsColumnReader*>(GetSteps()[direction].get())) {
+      GetSteps()[direction]->process(std::make_unique<DPBuffer>(
           *input_buffer, required_fields_[direction]));
     }
   }
@@ -1167,7 +1185,7 @@ void DDECal::doPrepare() {
 #endif
 
 #ifdef HAVE_CALIBRATION_AGGREGATION
-  if (settings_.aggregate) {
+  if (GetSettings().aggregate) {
     aggregation_accumulation_timer_.start();
     FoldInputBuffers();
     aggregation_accumulation_timer_.stop();
@@ -1205,43 +1223,25 @@ void DDECal::doPrepare() {
 
   const double weightFactor =
       1. / (nCh * (getInfoOut().antennaUsed().size() - 1) * nCr *
-            requested_solution_interval_);
+            GetRequestedSolutionInterval());
   for (double& weight : weights_per_antenna_) {
     weight *= weightFactor;
   }
 
-  predict_timer_.stop();
+  GetPredictTimer().stop();
 }
 
-void DDECal::WriteSolutions() {
-  write_timer_.start();
-
-  const std::string history = "CREATE by " + DP3Version::AsString() + "\n" +
-                              "step " + settings_.name + " in parset: \n" +
-                              settings_.parset_string;
-
-  solution_writer_->Write(
-      solutions_, constraint_solutions_, getInfoOut().startTime(),
-      getInfoOut().lastTime(), getInfoOut().timeInterval(),
-      requested_solution_interval_, settings_.sub_solutions_per_direction,
-      settings_.mode, getInfoOut().GetUsedAntennaNames(), source_directions_,
-      patches_per_direction_, getInfoOut().chanFreqs(),
-      channel_block_frequencies_, history);
-
-  write_timer_.stop();
-}
-
-void DDECal::finish() {
-  timer_.start();
+void DdeCal::finish() {
+  GetTimer().start();
 
   if (!input_buffers_.empty()) {
-    doSolve();
+    DoSolve();
   }
 
-  if (!settings_.only_predict && solution_writer_) WriteSolutions();
+  if (!GetSettings().only_predict && GetSolutionWriter()) WriteSolutions();
 
   input_buffers_.clear();
-  timer_.stop();
+  GetTimer().stop();
 
   // Let the next steps finish.
   getNextStep()->finish();
@@ -1274,12 +1274,12 @@ aocommon::MC2x2 ApplyScalarSolution(
 }
 }  // namespace
 
-void DDECal::ApplySolutionAndSubtract(
+void DdeCal::ApplySolutionAndSubtract(
     DPBuffer& buffer, size_t baseline, size_t channel,
     const std::vector<std::complex<double>>& solutions) const {
   const size_t antenna1 = getInfoOut().getAnt1()[baseline];
   const size_t antenna2 = getInfoOut().getAnt2()[baseline];
-  const size_t n_directions = direction_names_.size();
+  const size_t n_directions = GetDirectionNames().size();
 
   aocommon::MC2x2 sum_over_directions = aocommon::MC2x2::Zero();
 
@@ -1288,17 +1288,17 @@ void DDECal::ApplySolutionAndSubtract(
     const size_t solution_index2 = antenna2 * n_directions + direction;
 
     std::complex<float>* model_data =
-        &buffer.GetData(direction_names_[direction])(baseline, channel, 0);
+        &buffer.GetData(GetDirectionNames()[direction])(baseline, channel, 0);
 
     aocommon::MC2x2 corrected_model_data;
-    if (solver_->NSolutionPolarizations() == 4) {
+    if (GetSolver()->NSolutionPolarizations() == 4) {
       corrected_model_data = ApplyFullJonesSolution(
           solutions, solution_index1, solution_index2, model_data);
-    } else if (solver_->NSolutionPolarizations() == 2) {
+    } else if (GetSolver()->NSolutionPolarizations() == 2) {
       corrected_model_data = ApplyDiagonalSolution(solutions, solution_index1,
                                                    solution_index2, model_data);
     } else {
-      assert(solver_->NSolutionPolarizations() == 1);
+      assert(GetSolver()->NSolutionPolarizations() == 1);
       corrected_model_data = ApplyScalarSolution(solutions, solution_index1,
                                                  solution_index2, model_data);
     }
@@ -1307,12 +1307,12 @@ void DDECal::ApplySolutionAndSubtract(
     // is probably more expensive than adding 8 aligned doubles.
     sum_over_directions += corrected_model_data;
 
-    if (settings_.keep_model_data) {
+    if (GetSettings().keep_model_data) {
       corrected_model_data.AssignTo(model_data);
     }
   }
 
-  if (settings_.subtract) {
+  if (GetSettings().subtract) {
     for (size_t correlation = 0; correlation < 4; ++correlation) {
       buffer.GetData()(baseline, channel, correlation) -=
           sum_over_directions.Get(correlation);
@@ -1320,22 +1320,22 @@ void DDECal::ApplySolutionAndSubtract(
   }
 }
 
-void DDECal::CorrectAndSubtractModels(size_t buffer_index) {
+void DdeCal::CorrectAndSubtractModels(size_t buffer_index) {
   // The original unweighted data and model data are still in the solution
   // interval. Here we apply the solutions to all the model data directions and
   // subtract them from the data if the "subtract" setting is true.
 
-  const size_t n_solutions = settings_.GetNSolutions();
-  if (n_solutions != settings_.sub_solutions_per_direction.size()) {
+  const size_t n_solutions = GetSettings().GetNSolutions();
+  if (n_solutions != GetSettings().sub_solutions_per_direction.size()) {
     throw std::runtime_error(
         "Model correction is not implemented for DDECal with direction "
         "dependent solution intervals");
   }
 
   const size_t solution_index = first_solution_index_ + buffer_index;
-  assert(solution_index < solutions_.size());
+  assert(solution_index < GetSolutions().size());
   std::vector<std::vector<std::complex<double>>>& solutions =
-      solutions_[solution_index];
+      GetSolutions()[solution_index];
 
   assert(buffer_index < input_buffers_.size());
   const std::vector<std::unique_ptr<DPBuffer>>& solution_interval =
@@ -1360,8 +1360,8 @@ void DDECal::CorrectAndSubtractModels(size_t buffer_index) {
                                             solutions[chanblock]);
                  }
                }
-               if (!settings_.keep_model_data) {
-                 for (const std::string& name : direction_names_) {
+               if (!GetSettings().keep_model_data) {
+                 for (const std::string& name : GetDirectionNames()) {
                    data_buffer.RemoveData(name);
                  }
                }
@@ -1369,16 +1369,16 @@ void DDECal::CorrectAndSubtractModels(size_t buffer_index) {
            });
 }
 
-void DDECal::SumModels(size_t buffer_index) {
+void DdeCal::SumModels(size_t buffer_index) {
   assert(buffer_index < input_buffers_.size());
 
   std::vector<std::unique_ptr<DPBuffer>>& solution_interval =
       input_buffers_[buffer_index];
 
   for (std::unique_ptr<DPBuffer>& data_buffer : solution_interval) {
-    for (auto name_iterator = direction_names_.begin();
-         name_iterator != direction_names_.end(); ++name_iterator) {
-      if (direction_names_.begin() == name_iterator) {
+    for (auto name_iterator = GetDirectionNames().begin();
+         name_iterator != GetDirectionNames().end(); ++name_iterator) {
+      if (GetDirectionNames().begin() == name_iterator) {
         data_buffer->GetData().assign(data_buffer->GetData(*name_iterator));
       } else {
         data_buffer->GetData() += data_buffer->GetData(*name_iterator);

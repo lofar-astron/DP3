@@ -9,17 +9,13 @@
 #endif
 
 #include "common/ParameterSet.h"
-#include "common/Timer.h"
-
-#include "ddecal/InitialSolutions.h"
-#include "ddecal/Settings.h"
-#include "ddecal/SolutionWriter.h"
 #include "ddecal/gain_solvers/BdaSolverBuffer.h"
 #include "ddecal/gain_solvers/SolverBase.h"
 
 #include "steps/Step.h"
 
 #include "BDAResultStep.h"
+#include "DdeCalBase.h"
 #include "UVWFlagger.h"
 
 #if defined(ENABLE_TRACY_PROFILING) && defined(HAVE_GPU_SUPPORT)
@@ -80,7 +76,7 @@ namespace dp3::steps {
  * - BdaSolverBuffer only exposes the BDA rows in the interval to the solver.
  * - BdaSolverBuffer detects when a BdaBuffer is fully processed.
  */
-class BdaDdeCal : public Step {
+class BdaDdeCal : public DdeCalBase {
  public:
   /**
    * Constructor.
@@ -90,30 +86,15 @@ class BdaDdeCal : public Step {
   BdaDdeCal(const common::ParameterSet& parset, const std::string& prefix);
 
   common::Fields getRequiredFields() const override;
-
-  common::Fields getProvidedFields() const override {
-    return (settings_.subtract ||
-            (settings_.only_predict && !settings_.keep_model_data))
-               ? kDataField
-               : common::Fields();
-  }
-
   bool process(std::unique_ptr<base::BdaBuffer>) override;
-
   void finish() override;
-
   void show(std::ostream&) const override;
-
   void showTimings(std::ostream&, double duration) const override;
-
   std::string_view getStepName() const override { return "BdaDdeCal"; }
-
   void updateInfo(const base::DPInfo&) override;
 
   bool accepts(MsType dt) const override { return dt == MsType::kBda; }
-
   MsType outputs() const override { return MsType::kBda; };
-
   /**
    * Get the channel block index for a given channel.
    * @return Index of the channel block.
@@ -121,76 +102,57 @@ class BdaDdeCal : public Step {
   size_t GetChanBlockIndex(size_t channel, size_t n_channels,
                            size_t n_channel_blocks) const;
 
- private:
-  void InitializeModelReuse();
+ protected:
+  /**
+   * @return A list with the center frequency for each channel block.
+   */
+  std::vector<double> GetChannelBlockFrequencies() const override;
 
+  /**
+   * Used to initialize this->chan_block_start_freqs_.
+   */
+  void DetermineChannelBlocks(std::vector<double>& channel_blocks) const;
+
+ private:
   void InitializeColumnReaders(const common::ParameterSet& parset,
                                const std::string& prefix);
-
   void InitializePredictSteps(const common::ParameterSet& parset,
                               const std::string& prefix);
 
-  /// Initialize chan_block_start_freqs_.
-  void DetermineChannelBlocks();
-
-  /// Creates the list of directions for each sub-step and reused model data.
+  /** Creates the list of directions for each sub-step and reused model data. */
   void SetSourceDirections();
 
-  /// @return A list with the center frequency for each channel block.
-  std::vector<double> GetChannelBlockFrequencies() const;
-
-  /// Extracts results from all sub-steps and appends them to model_buffers_.
+  /** Extracts results from all sub-steps and appends them to model_buffers_. */
   void ExtractResults();
 
-  /// Checks if a buffer contains all named directions.
+  /** Checks if a buffer contains all named directions. */
   bool HasAllDirections(const base::BdaBuffer& buffer) const;
 
-  /// Sum all predictions directions into the main data buffer.
+  /** Sum all predictions directions into the main data buffer. */
   void SumModels(base::BdaBuffer& buffer) const;
 
-  /// Processes the data for the directions where all sub-steps gave results.
+  /** Processes the data for the directions where all sub-steps gave results. */
   void ProcessCompleteDirections();
 
-  /// Solve the current solution interval using the BdaSolverBuffer
-  /// and advance to the next solution interval.
+  /**
+   * Solve the current solution interval using the BdaSolverBuffer
+   * and advance to the next solution interval.
+   */
   void SolveCurrentInterval();
 
   void InitializeCurrentSolutions(double interval_center_time);
 
-  /// Extract the done buffers from the BdaSolverBuffer, subtract or delete
-  /// model data if needed, and forward the buffers to the next step.
+  /**
+   * Extract the finished buffers from the BdaSolverBuffer, subtract or delete
+   * model data if needed, and forward the buffers to the next step.
+   */
   void ProcessDone();
 
-  void WriteSolutions();
-
- private:
-  ddecal::Settings settings_;
-  std::unique_ptr<ddecal::SolutionWriter> solution_writer_;
-  ddecal::InitialSolutions initial_solutions_;
-
-  /** The list of directions for the model data. */
-  std::vector<base::Direction> source_directions_;
-
-  /**
-   * The first step of each sub-step chain.
-   * There's a sub-step chain for each direction that does not reuse model data.
-   */
-  std::vector<std::shared_ptr<ModelDataStep>> steps_;
   /** Result step of each sub-step chain. */
   std::vector<std::shared_ptr<BDAResultStep>> result_steps_;
 
   std::unique_ptr<UVWFlagger> uvw_flagger_step_;
   std::shared_ptr<BDAResultStep> uvw_flagger_result_step_;
-
-  /** For each direction, a list of patch names. */
-  std::vector<std::vector<std::string>> patches_per_direction_;
-
-  /**
-   * For each direction, the name for the model data in BdaBuffer.
-   * First, there's an element for each sub-step chain.
-   * Then, there's an element for each reused model data buffer.
-   */
-  std::vector<std::string> direction_names_;
 
   /** Stores the data buffers received from the process() function. */
   std::deque<std::unique_ptr<base::BdaBuffer>> input_buffers_;
@@ -204,8 +166,6 @@ class BdaDdeCal : public Step {
    */
   std::unique_ptr<ddecal::BdaSolverBuffer> solver_buffer_;
 
-  std::unique_ptr<ddecal::SolverBase> solver_;
-
   /** The solution interval, in seconds. */
   double solution_interval_duration_;
 
@@ -215,11 +175,11 @@ class BdaDdeCal : public Step {
    */
   std::vector<double> chan_block_start_freqs_;
 
-  // Number of threads to use for the outer and inner loop of FastPredict.
+  /** Number of threads to use for the outer and inner loop of FastPredict. */
   size_t n_outer_threads = 1;
   size_t n_inner_threads = 1;
 
-  // Use serial loop for predict steps.
+  /** Use serial loop for predict steps. */
   bool use_serial_predict_loop = false;
 
   /**
@@ -230,23 +190,9 @@ class BdaDdeCal : public Step {
   std::vector<int> antennas2_;
   /** @} */
 
-  /// For each time, for each channel block, a vector of size nAntennas *
-  /// nDirections
-  std::vector<std::vector<std::vector<casacore::DComplex>>> solutions_;
-
-  /// For each solution interval, the amount the solver iterations.
+  /** For each solution interval, the amount the solver iterations. */
   std::vector<size_t> iterations_;
   std::vector<size_t> approx_iterations_;
-
-  /// For each time, for each constraint, a vector of results (e.g. tec and
-  /// phase)
-  std::vector<std::vector<std::vector<ddecal::ConstraintResult>>>
-      constraint_solutions_;
-
-  common::NSTimer timer_;
-  common::NSTimer predict_timer_;
-  common::NSTimer solve_timer_;
-  common::NSTimer write_timer_;
 
 #if defined(HAVE_GPU_SUPPORT)
   std::shared_ptr<cu::Device> device_;

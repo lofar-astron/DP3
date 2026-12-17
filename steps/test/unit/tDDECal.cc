@@ -1,7 +1,7 @@
 // Copyright (C) 2023 ASTRON (Netherlands Institute for Radio Astronomy)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "steps/DDECal.h"
+#include "steps/DdeCal.h"
 
 #include <cmath>
 
@@ -27,7 +27,7 @@
 
 using dp3::common::test::FixtureDirectory;
 using dp3::common::test::kTrueFalseRange;
-using dp3::steps::DDECal;
+using dp3::steps::DdeCal;
 using dp3::steps::MsReader;
 using dp3::steps::test::CreateParameterSet;
 
@@ -43,20 +43,20 @@ BOOST_AUTO_TEST_CASE(provided_fields) {
        // Errors occur when creating multiple DDECal's that write the same H5
        // file. Putting each DDECal object in a different scope also works.
        {"prefix.h5parm", "tddecal_fields.h5"}});
-  const DDECal ddecal(parset, "prefix.");
+  const DdeCal ddecal(parset, "prefix.");
   BOOST_TEST(ddecal.getProvidedFields() == dp3::common::Fields());
 
   dp3::common::ParameterSet parset_only_predict = parset;
   parset_only_predict.add("prefix.onlypredict", "true");
   parset_only_predict.replace("prefix.h5parm",
                               "tddecal_fields_only_predict.h5");
-  const DDECal ddecal_only_predict(parset_only_predict, "prefix.");
+  const DdeCal ddecal_only_predict(parset_only_predict, "prefix.");
   BOOST_TEST(ddecal_only_predict.getProvidedFields() == Step::kDataField);
 
   dp3::common::ParameterSet parset_subtract = parset;
   parset_subtract.add("prefix.subtract", "true");
   parset_subtract.replace("prefix.h5parm", "tddecal_fields_subtract.h5");
-  const DDECal ddecal_subtract(parset_subtract, "prefix.");
+  const DdeCal ddecal_subtract(parset_subtract, "prefix.");
   BOOST_TEST(ddecal_subtract.getProvidedFields() == Step::kDataField);
 }
 
@@ -69,7 +69,7 @@ BOOST_DATA_TEST_CASE(store_solutions_in_buffer,
   auto in = std::make_shared<dp3::steps::MsReader>(
       casacore::MeasurementSet("tDDECal.MS"), dp3::common::ParameterSet(), "");
 
-  auto ddecal = std::make_shared<DDECal>(
+  auto ddecal = std::make_shared<DdeCal>(
       CreateParameterSet({{"directions", "[[center]]"},
                           {"sourcedb", "tDDECal.MS/sky.txt"},
                           {"h5parm", ""},
@@ -122,13 +122,13 @@ struct RegularMsFixture : public FixtureDirectory {
 BOOST_DATA_TEST_CASE_F(RegularMsFixture, info_directions_no_reuse,
                        kTrueFalseRange, keep_model_data) {
   using dp3::steps::test::ddecal::TestInfoDirectionsWithoutReuse;
-  TestInfoDirectionsWithoutReuse<DDECal>(*reader, keep_model_data);
+  TestInfoDirectionsWithoutReuse<DdeCal>(*reader, keep_model_data);
 }
 
 BOOST_DATA_TEST_CASE_F(RegularMsFixture, info_directions_with_reuse,
                        kTrueFalseRange, keep_model_data) {
   using dp3::steps::test::ddecal::TestInfoDirectionsWithReuse;
-  TestInfoDirectionsWithReuse<DDECal>(*reader, keep_model_data);
+  TestInfoDirectionsWithReuse<DdeCal>(*reader, keep_model_data);
 }
 
 namespace {
@@ -142,7 +142,7 @@ class KeepModelDataFixture : public FixtureDirectory {
             "")),
         result_step(std::make_shared<dp3::steps::MultiResultStep>(kNTimes)) {}
 
-  void Execute(std::shared_ptr<DDECal>& ddecal) {
+  void Execute(std::shared_ptr<DdeCal>& ddecal) {
     reader->setFieldsToRead(ddecal->getRequiredFields());
     dp3::steps::test::Execute({reader, ddecal, result_step});
   }
@@ -178,7 +178,7 @@ BOOST_FIXTURE_TEST_CASE(keep_model_data_columnreader, KeepModelDataFixture) {
   // tDDECal.MS has an extra foursources_DATA column (see tIDGPredict.py).
   const std::string kModelDataColumn = "foursources_DATA";
 
-  auto ddecal = std::make_shared<DDECal>(
+  auto ddecal = std::make_shared<DdeCal>(
       CreateParameterSet({{kPrefix + "modeldatacolumns", kModelDataColumn},
                           {kPrefix + "keepmodel", "true"},
                           {kPrefix + "h5parm", "keepmodel_columnreader.h5"}}),
@@ -188,7 +188,7 @@ BOOST_FIXTURE_TEST_CASE(keep_model_data_columnreader, KeepModelDataFixture) {
 }
 
 BOOST_FIXTURE_TEST_CASE(keep_model_data_directions, KeepModelDataFixture) {
-  auto ddecal = std::make_shared<DDECal>(
+  auto ddecal = std::make_shared<DdeCal>(
       CreateParameterSet(
           {{kPrefix + "sourcedb", kMsName + "/sky.txt"},
            {kPrefix + "directions", "[[center,dec_off],[ra_off],[radec_off]]"},
@@ -204,7 +204,7 @@ BOOST_FIXTURE_TEST_CASE(keep_model_data_directions, KeepModelDataFixture) {
 
 #ifdef HAVE_IDG
 BOOST_FIXTURE_TEST_CASE(keep_model_data_idg, KeepModelDataFixture) {
-  auto ddecal = std::make_shared<DDECal>(
+  auto ddecal = std::make_shared<DdeCal>(
       CreateParameterSet({{kPrefix + "idg.regions", "../sources.reg"},
                           {kPrefix + "idg.images", "../sources-model.fits"},
                           {kPrefix + "keepmodel", "true"},
@@ -269,7 +269,7 @@ BOOST_FIXTURE_TEST_CASE(model_data_is_corrected, FixtureDirectory) {
   info.GetDirections()[kModelName] = kModelDirection;
   schaapcommon::ThreadPool::GetInstance().SetNThreads(1);
 
-  auto ddecal = std::make_shared<DDECal>(
+  auto ddecal = std::make_shared<DdeCal>(
       CreateParameterSet({{"keepmodel", "true"},
                           {"reusemodel", "[" + kModelName + "]"},
                           {"subtract", "false"},

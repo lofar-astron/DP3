@@ -469,7 +469,8 @@ target_link_libraries(Common PRIVATE xtensor)
 add_library(
   DDECal OBJECT
   steps/BdaDdeCal.cc
-  steps/DDECal.cc
+  steps/DdeCalBase.cc
+  steps/DdeCal.cc
   ddecal/InitialSolutions.cc
   $<$<BOOL:${USE_CALIBRATION_AGGREGATION}>:ddecal/gain_solvers/AggregateSolveData.cc>
   ddecal/Settings.cc

@@ -103,7 +103,7 @@ MSBDAReader::MSBDAReader(const casacore::MeasurementSet& ms,
   }
 }
 
-MSBDAReader::~MSBDAReader() {}
+MSBDAReader::~MSBDAReader() = default;
 
 std::string MSBDAReader::msName() const { return ms_.tableName(); }
 
