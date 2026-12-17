@@ -39,7 +39,7 @@
 #include "steps/Combine.h"
 #include "steps/Counter.h"
 #include "steps/CrossHandPhaseCal.h"
-#include "steps/DDECal.h"
+#include "steps/DdeCal.h"
 #include "steps/DynSpec.h"
 #include "steps/Demixer.h"
 #include "steps/Filter.h"
@@ -263,7 +263,7 @@ std::shared_ptr<Step> MakeSingleStep(const std::string& type,
     step = std::make_shared<steps::Split>(parset, prefix);
   } else if (type == "ddecal") {
     if (inputType == Step::MsType::kRegular) {
-      step = std::make_shared<steps::DDECal>(parset, prefix);
+      step = std::make_shared<steps::DdeCal>(parset, prefix);
     } else if (inputType == Step::MsType::kBda) {
       step = std::make_shared<steps::BdaDdeCal>(parset, prefix);
     }
