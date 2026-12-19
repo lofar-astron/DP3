@@ -111,7 +111,7 @@ OneApplyCal::OneApplyCal(const common::ParameterSet& parset,
     const std::string interpolationStr =
         (parset.isDefined(prefix + "interpolation")
              ? parset.getString(prefix + "interpolation")
-             : parset.getString(prefix + "interpolation", "nearest"));
+             : parset.getString(defaultPrefix + "interpolation", "nearest"));
     if (interpolationStr == "nearest") {
       itsInterpolationType = JonesParameters::InterpolationType::NEAREST;
     } else if (interpolationStr == "linear") {
