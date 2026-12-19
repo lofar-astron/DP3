@@ -369,12 +369,12 @@ void FlagCounter::saveStation(int64_t nPoints, const Vector<int64_t>& nused,
   // Create the table.
   TableDesc td;
   td.addColumn(ScalarColumnDesc<int>("Station"));
-  td.addColumn(ScalarColumnDesc<String>("Name"));
+  td.addColumn(ScalarColumnDesc<std::string>("Name"));
   td.addColumn(ScalarColumnDesc<float>("Percentage"));
   SetupNewTable newtab(save_filename_ + "stat", td, Table::New);
   Table tab(newtab);
   ScalarColumn<int> statCol(tab, "Station");
-  ScalarColumn<String> nameCol(tab, "Name");
+  ScalarColumn<std::string> nameCol(tab, "Name");
   ScalarColumn<float> percCol(tab, "Percentage");
   const std::vector<std::string>& antNames = info_->antennaNames();
   // Write if an antenna is used.
