@@ -17,6 +17,7 @@
 
 ### Bug fixes
 
+- ApplyCal substeps (`<step>.steps`) take `<step>.interpolation` when they have no `interpolation` of their own, as the other parameters do. They used `nearest` instead, and `<step>.interpolation` was reported as unused.
 - DDECal reads the initial solutions (`initialsolutions.h5parm`) at the mean time of each solution interval. It read them at a time beyond the end of the data when the solution interval held more than one time slot, so every interval started from the last initial solution in the H5Parm. The time passed to the time-dependent constraints is now also the mean time of the solution interval.
 
 ## [6.6] - 2026-05-07

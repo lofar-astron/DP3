@@ -101,6 +101,24 @@ struct TestOneApplyCalFixture {
   dp3::common::ParameterSet parset;
 };
 
+/// Creates an amplitude table with amplitude 1 at @p first_time and 2 at
+/// @p last_time, so nearest and linear interpolation differ in between.
+void CreateTimeVaryingH5Parm(double first_time, double last_time) {
+  H5Parm h5parm(kTempH5ParmName, true);
+  const std::vector<std::string> names{kAntennaName};
+  h5parm.AddAntennas(names, {{0.0, 0.0, 0.0}});
+
+  std::vector<schaapcommon::h5parm::AxisInfo> axes;
+  axes.push_back({"ant", 1});
+  axes.push_back({"time", 2});
+  axes.push_back({"freq", 1});
+  SolTab soltab = h5parm.CreateSolTab("amplitude000", "amplitude", axes);
+  soltab.SetTimes({first_time, last_time});
+  soltab.SetFreqs({kFrequency});
+  soltab.SetAntennas(names);
+  soltab.SetValues({1.0, 2.0}, {1.0, 1.0}, "temporary OneApplyCal test table");
+}
+
 }  // namespace
 
 BOOST_AUTO_TEST_SUITE(one_apply_cal)
@@ -189,6 +207,48 @@ BOOST_FIXTURE_TEST_CASE(unknown_direction, TestOneApplyCalFixture) {
   CreateTempH5Parm({"Patch_0", "Patch_1"});
   parset.add("direction", "Patch_2");
   BOOST_CHECK_THROW(OneApplyCal(parset, "", ""), std::runtime_error);
+}
+
+// A substep takes the interpolation of the parent step, unless it has its own.
+BOOST_DATA_TEST_CASE_F(TestOneApplyCalFixture, substep_interpolation,
+                       boost::unit_test::data::make(std::vector<std::string>{
+                           "", "linear", "nearest"}),
+                       substep_interpolation) {
+  constexpr double kSolutionEnd = kFirstTime + 4.0 * kInterval;
+  constexpr double kBufferTime = kFirstTime + kInterval;
+  CreateTimeVaryingH5Parm(kFirstTime, kSolutionEnd);
+  parset.add("ac.parmdb", kTempH5ParmName);
+  parset.add("ac.interpolation", "linear");
+  parset.add("ac.sub.correction", "amplitude000");
+  if (!substep_interpolation.empty()) {
+    parset.add("ac.sub.interpolation", substep_interpolation);
+  }
+
+  OneApplyCal one_apply_cal(parset, "ac.sub.", "ac.");
+  auto mock_step = std::make_shared<dp3::steps::MockStep>();
+  one_apply_cal.setNextStep(mock_step);
+  UpdateInfo(one_apply_cal, kSolutionEnd);
+
+  const std::array<size_t, 3> shape{1, 1, kNCorrelations};
+  auto buffer = std::make_unique<dp3::base::DPBuffer>();
+  buffer->SetTime(kBufferTime);
+  buffer->GetData().resize(shape);
+  buffer->GetData().fill(std::complex<float>(1.0f, 0.0f));
+  buffer->GetWeights().resize(shape);
+  buffer->GetWeights().fill(1.0f);
+  buffer->GetFlags().resize(shape);
+  buffer->GetFlags().fill(false);
+  one_apply_cal.process(std::move(buffer));
+
+  // A quarter of the way from amplitude 1 to 2: linear gives 1.25, nearest 1.
+  // The amplitude is applied to both antennas of the baseline.
+  const float amplitude = (substep_interpolation == "nearest") ? 1.0f : 1.25f;
+  BOOST_REQUIRE_EQUAL(mock_step->GetRegularBuffers().size(), 1);
+  for (const std::complex<float>& value :
+       mock_step->GetRegularBuffers()[0]->GetData()) {
+    BOOST_CHECK_CLOSE(value.real(), 1.0f / (amplitude * amplitude), 1.0e-4);
+    BOOST_CHECK_SMALL(value.imag(), 1.0e-6f);
+  }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
